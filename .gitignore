@@ -18,3 +18,18 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Terrain outputs and private derived maps
+feature_engineering/outputs/
+feature_engineering/**/*.png
+feature_engineering/**/*.pdf
+.pytest_cache/
+.ruff_cache/
+*.tmp
+.kaggle/
+
+# Archives and local credential variants
+*.zip
+.env.*
+*.pem
+*.key
