@@ -1,0 +1,26 @@
+{
+  "model": "unet",
+  "class": "train.models.unet.UNetModel",
+  "config": {
+    "width": 32,
+    "levels": 3,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "use_dem": true,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto"
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "refit-pooled-unet",
+  "git_commit": "41394f4",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-11-30T11:25:00"
+}

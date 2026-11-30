@@ -1,0 +1,25 @@
+{
+  "model": "vae_per_var",
+  "based_on_run": "2026-11-30/08.27.04",
+  "config": {
+    "width": 32,
+    "latent": 8,
+    "epochs": 18,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "beta": 0.0001,
+    "use_dem": true,
+    "samples": 1,
+    "sample_scale": 0.25,
+    "val_frac": 0.0,
+    "seed": 0,
+    "device": "auto"
+  },
+  "seed": 0,
+  "created_at": "2026-11-30T08:43:52",
+  "fit_time_s": 235.7,
+  "submission": "/home/fabricio/P-NP-en-O-1/train/submission.csv",
+  "submission_rows": 646800,
+  "public_score": 0.44866
+}

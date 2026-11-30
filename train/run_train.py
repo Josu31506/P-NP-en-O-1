@@ -9,6 +9,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import logging
 import time
@@ -17,8 +18,8 @@ from pathlib import Path
 
 import numpy as np
 
-from train.utils.data import VARS, load_data, make_folds
-from train.utils.metrics import climatology, evaluate
+from train.utils.data import VARS, hour_of_day, load_data, make_folds
+from train.utils.metrics import PooledEvaluator, alpha_sweep, climatology, evaluate
 from train.models import MODELS
 from train.utils.common import (
     HISTORY_DIR, append_runs_csv, git_commit, json_dump, parse_set, resolve_config,
@@ -26,6 +27,7 @@ from train.utils.common import (
 
 log = logging.getLogger("run_folds")
 HOURS_3H = tuple(range(0, 24, 3))
+ALPHA_KEYS = ("0", "0.5", "0.75", "0.9", "1", "1.1", "1.25")
 
 
 def setup_logging(path) -> None:
@@ -54,6 +56,55 @@ def make_run_dir(model: str) -> tuple[str, Path]:
     return f"{day}/{run_dir.name}", run_dir
 
 
+def refit_config(model_cls, cfg: dict, best_updates, n_train: int,
+                 best_epoch: int | None = None) -> tuple[dict | None, dict]:
+    """Refit on all outer-train rows after selecting a budget on an inner holdout."""
+    if not cfg.get("val_frac", 0) or best_updates is None:
+        return None, {"source": "not_applicable"}
+
+    steps = max(1, int(np.ceil(n_train / max(1, int(cfg.get("batch_size", 32))))))
+    probe_n = n_train
+    if n_train >= 30:
+        probe_n -= max(1, int(round(n_train * float(cfg["val_frac"]))))
+    probe_steps = max(1, int(np.ceil(probe_n / max(1, int(cfg.get("batch_size", 32))))))
+    out = dict(cfg)
+    out["val_frac"] = 0.0
+    info = {
+        "source": "best_updates",
+        "steps_per_epoch": steps,
+        "probe_train_examples": probe_n,
+        "refit_train_examples": n_train,
+        "selected_updates": best_updates,
+    }
+
+    if isinstance(best_updates, dict):
+        epochs_by_var = {
+            var: max(1, int(round(float(updates) / steps)))
+            for var, updates in best_updates.items()
+        }
+        if "epochs_per_var" in inspect.signature(model_cls.__init__).parameters:
+            out["epochs_per_var"] = epochs_by_var
+            median_epochs = float(np.median(list(epochs_by_var.values())))
+            out["epochs"] = max(1, int(round(median_epochs)))
+            info.update({"source": "best_updates_per_var", "epochs_per_var": epochs_by_var})
+            return out, info
+        total_updates = float(np.median(list(best_updates.values())))
+    else:
+        total_updates = float(best_updates)
+
+    if "vae_epochs" in cfg and best_epoch is not None:
+        # La etapa AE mantiene sus épocas fijas; escala solo las actualizaciones
+        # de la etapa supervisada al tamaño completo del fold.
+        out["epochs"] = max(1, int(round(int(best_epoch) * probe_steps / steps)))
+        info.update({"source": "best_epoch_scaled_to_full_fold", "epochs": out["epochs"]})
+        return out, info
+
+    fixed_updates = int(cfg.get("vae_epochs", 0)) * steps
+    out["epochs"] = max(1, int(round(max(1.0, total_updates - fixed_updates) / steps)))
+    info["epochs"] = out["epochs"]
+    return out, info
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", default="cnn", choices=sorted(MODELS))
@@ -62,6 +113,8 @@ def main() -> None:
     p.add_argument("--folds", default="F1,F2,F3", help="lista separada por comas")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--note", default="", help="etiqueta libre para el historial")
+    p.add_argument("--save-preds", action="store_true",
+                   help="guarda F*/pred.npy para diagnóstico espacial/temporal")
     args = p.parse_args()
 
     model_cls = MODELS[args.model]
@@ -70,6 +123,13 @@ def main() -> None:
     if "seed" in cfg and "seed" not in overrides:
         cfg["seed"] = args.seed
     fold_names = [x.strip() for x in args.folds.split(",") if x.strip()]
+    pooled_folds = set(fold_names) & {"F1", "F2", "F3"}
+    if not pooled_folds:
+        pooled_folds = set(fold_names)  # permite correr F4 aislado como diagnóstico
+    score_protocol = (
+        "pooled_refit_oof_rmse_v1" if {"F1", "F2", "F3"}.issubset(pooled_folds)
+        else "diagnostic_pooled_rmse_v1"
+    )
 
     train, _ = load_data()
     folds = make_folds(train, fold_names)
@@ -92,12 +152,16 @@ def main() -> None:
             "folds": fold_names,
             "note": args.note,
             "git_commit": commit,
+            "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
             "started_at": started.isoformat(timespec="seconds"),
         },
         run_dir / "config.json",
     )
 
     results: dict[str, dict] = {}
+    pooled_all = PooledEvaluator()
+    pooled_3h = PooledEvaluator()
+    pooled_alpha_3h = {a: PooledEvaluator() for a in ALPHA_KEYS}
     t_all = time.time()
     for name, split in folds:
         train_times = split.times[split.train_indices]
@@ -108,10 +172,33 @@ def main() -> None:
             train_times[0], train_times[-1], eval_times[0], eval_times[-1],
         )
 
-        model = model_cls(**cfg)
         t0 = time.time()
-        model.fit(split)
-        fit_s = time.time() - t0
+        selector = model_cls(**cfg)
+        selector.fit(split)
+        select_s = time.time() - t0
+
+        selected = {
+            attr: getattr(selector, attr)
+            for attr in ("best_epoch_", "best_internal_score_", "best_updates_", "best_epochs_")
+            if hasattr(selector, attr)
+        }
+        refit_cfg, refit_info = refit_config(
+            model_cls, cfg, selected.get("best_updates_"), len(split.train_indices),
+            selected.get("best_epoch_"),
+        )
+        if refit_cfg is not None:
+            log.info("%s refit con todo el train del fold: %s", name, refit_info)
+            model = model_cls(**refit_cfg)
+            t0 = time.time()
+            model.fit(split)
+            fit_s = select_s + time.time() - t0
+            # Conserva la selección del probe; las épocas del refit no son una
+            # nueva estimación del presupuesto validado.
+            for attr, value in selected.items():
+                setattr(model, attr, value)
+        else:
+            model = selector
+            fit_s = select_s
 
         t0 = time.time()
         pred = model.predict(split)
@@ -121,9 +208,24 @@ def main() -> None:
         if pred.shape != true.shape:
             raise ValueError(f"{name}: predicción {pred.shape} != target {true.shape}")
 
+        if args.save_preds:
+            fold_dir = run_dir / name
+            fold_dir.mkdir(parents=True, exist_ok=True)
+            np.save(fold_dir / "pred.npy", pred.astype(np.float32))
+            log.info("%s predicciones guardadas para diagnóstico", name)
+
         clim = climatology(split.Y[split.train_indices], train_times)
         m = evaluate(pred, true, eval_times, clim)
         m3 = evaluate(pred, true, eval_times, clim, hours=HOURS_3H)
+        sweep = alpha_sweep(pred, true, eval_times, clim, hours=HOURS_3H)
+        best_alpha = max(sweep, key=lambda a: sweep[a]["score_3h"])
+        if name in pooled_folds:
+            pooled_all.update(pred, true, eval_times, clim)
+            pooled_3h.update(pred, true, eval_times, clim, hours=HOURS_3H)
+            eval_clim = clim[hour_of_day(eval_times)]
+            for alpha, evaluator in pooled_alpha_3h.items():
+                shrink = eval_clim + float(alpha) * (pred - eval_clim)
+                evaluator.update(shrink, true, eval_times, clim, hours=HOURS_3H)
 
         doc = {
             "fold": name,
@@ -138,32 +240,59 @@ def main() -> None:
             "ratio": m["ratio"],
             "bias": m["bias"],
             "rmse_3h": m3["rmse"],
+            "rmse_clim_3h": m3["rmse_clim"],
             "ratio_3h": m3["ratio"],
             "best_epoch": getattr(model, "best_epoch_", None),
             "best_internal_score": getattr(model, "best_internal_score_", None),
+            "best_updates": getattr(model, "best_updates_", None),
+            "refit": refit_info,
+            "best_alpha_3h": best_alpha,
+            "alpha_scores": sweep,
             "fit_time_s": round(fit_s, 2),
             "predict_time_s": round(pred_s, 2),
         }
         json_dump(doc, run_dir / name / "metrics.json")
         results[name] = doc
         log.info(
-            "%s done score=%.4f score_3h=%.4f ratio=%s fit=%.1fs",
+            "%s done score=%.4f score_3h=%.4f ratio=%s alpha*=%s fit=%.1fs",
             name, doc["score"], doc["score_3h"],
-            {k: round(v, 3) for k, v in doc["ratio"].items()}, fit_s,
+            {k: round(v, 3) for k, v in doc["ratio"].items()},
+            best_alpha, fit_s,
         )
 
-    scores = np.array([results[n]["score"] for n in results], dtype=float)
+    pooled_all_result = pooled_all.compute()
+    pooled_3h_result = pooled_3h.compute()
+    selection_names = [f for f in fold_names if f in pooled_folds]
+    alpha_mean = {
+        a: evaluator.compute()["score"] for a, evaluator in pooled_alpha_3h.items()
+    }
+    best_alpha = max(alpha_mean, key=alpha_mean.get)
     summary = {
         "model": args.model,
         "run": run_rel,
         "n_folds": len(results),
-        "score_mean": float(scores.mean()),
-        "score_std": float(scores.std()),
-        "score_min": float(scores.min()),
-        "score_max": float(scores.max()),
-        "score_3h_mean": float(np.mean([results[n]["score_3h"] for n in results])),
+        "score_mean": pooled_all_result["score"],
+        "score_std": float(np.std([results[n]["score"] for n in selection_names])),
+        "score_min": float(min(results[n]["score"] for n in selection_names)),
+        "score_max": float(max(results[n]["score"] for n in selection_names)),
+        "score_3h_mean": pooled_3h_result["score"],
+        "score_3h_std": float(np.std([results[n]["score_3h"] for n in results])),
+        "score_protocol": score_protocol,
+        "pooled_folds": selection_names,
+        "pooled_all": pooled_all_result,
+        "pooled_3h": pooled_3h_result,
+        "alpha_3h_mean": alpha_mean,
+        "best_alpha_3h": best_alpha,
+        "f4_diagnostic": "F4" in results,
         "folds": {
-            n: {"score": results[n]["score"], "score_3h": results[n]["score_3h"], "ratio": results[n]["ratio"]}
+            n: {
+                "score": results[n]["score"],
+                "score_3h": results[n]["score_3h"],
+                "ratio": results[n]["ratio"],
+                "rmse_3h": results[n]["rmse_3h"],
+                "rmse_clim_3h": results[n]["rmse_clim_3h"],
+                "ratio_3h": results[n]["ratio_3h"],
+            }
             for n in results
         },
         "duration_s": round(time.time() - t_all, 1),
@@ -172,6 +301,8 @@ def main() -> None:
         "note": args.note,
     }
     json_dump(summary, run_dir / "summary.json")
+    if "F4" in results:
+        log.warning("F4 incluido: esta corrida es diagnóstico, no entra en best_run")
 
     row = {
         "timestamp": started.isoformat(timespec="seconds"),
@@ -181,24 +312,29 @@ def main() -> None:
         "score_mean": summary["score_mean"],
         "score_std": summary["score_std"],
         "score_3h_mean": summary["score_3h_mean"],
+        "score_protocol": summary["score_protocol"],
+        "best_alpha_3h": best_alpha,
+        "best_updates": getattr(model, "best_updates_", None),
         "duration_s": summary["duration_s"],
         "seed": cfg.get("seed"),
         "git_commit": commit,
         "note": args.note,
     }
-    for n in ("F1", "F2", "F3"):
+    for n in ("F1", "F2", "F3", "F4"):
         if n in results:
             row[f"score_{n}"] = results[n]["score"]
+            row[f"score_3h_{n}"] = results[n]["score_3h"]
     for v in VARS:
-        row[f"rmse_{v}"] = float(np.mean([results[n]["rmse"][v] for n in results]))
-        row[f"ratio_{v}"] = float(np.mean([results[n]["ratio"][v] for n in results]))
-        row[f"bias_{v}"] = float(np.mean([results[n]["bias"][v] for n in results]))
+        row[f"rmse_{v}"] = pooled_all_result["rmse"][v]
+        row[f"ratio_{v}"] = pooled_all_result["ratio"][v]
+        row[f"bias_{v}"] = pooled_all_result["bias"][v]
     append_runs_csv(row)
 
     print(f"\nrun {run_rel} · {args.model}")
     for n in results:
         print(f"  {n}: score {results[n]['score']:.4f}  score_3h {results[n]['score_3h']:.4f}")
     print(f"score_mean = {summary['score_mean']:.4f} ± {summary['score_std']:.4f}")
+    print(f"score_3h_mean = {summary['score_3h_mean']:.4f}; mejor alpha (3h) = {best_alpha}")
     print(f"historial: {run_dir}")
 
 

@@ -17,7 +17,10 @@ SUBMISSION_CSV = TRAIN_DIR / "submission.csv"
 
 RUNS_FIELDS = [
     "timestamp", "model", "run", "n_folds", "score_mean", "score_std",
-    "score_F1", "score_F2", "score_F3", "score_3h_mean",
+    "score_F1", "score_F2", "score_F3", "score_F4",
+    "score_3h_F1", "score_3h_F2", "score_3h_F3", "score_3h_F4", "score_3h_mean",
+    "score_protocol",
+    "best_alpha_3h", "best_updates",
     "rmse_RH", "rmse_T", "rmse_U", "rmse_V",
     "ratio_RH", "ratio_T", "ratio_U", "ratio_V",
     "bias_RH", "bias_T", "bias_U", "bias_V",
@@ -86,11 +89,29 @@ def resolve_config(cls, overrides: dict) -> dict:
 
 def append_runs_csv(row: dict) -> None:
     RUNS_CSV.parent.mkdir(parents=True, exist_ok=True)
-    write_header = not RUNS_CSV.exists()
+    if not RUNS_CSV.exists():
+        with RUNS_CSV.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=RUNS_FIELDS)
+            w.writeheader()
+            w.writerow({k: row.get(k, "") for k in RUNS_FIELDS})
+        return
+
+    # El historial es append-only, pero agregar columnas nuevas exige migrar el
+    # encabezado una vez. Las filas antiguas conservan sus valores; las columnas
+    # nuevas quedan vacías.
+    with RUNS_CSV.open(newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        old_fields = reader.fieldnames or []
+        old_rows = list(reader)
+    if old_fields != RUNS_FIELDS:
+        with RUNS_CSV.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=RUNS_FIELDS)
+            w.writeheader()
+            for old in old_rows:
+                w.writerow({k: old.get(k, "") for k in RUNS_FIELDS})
+
     with RUNS_CSV.open("a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=RUNS_FIELDS)
-        if write_header:
-            w.writeheader()
         w.writerow({k: row.get(k, "") for k in RUNS_FIELDS})
 
 
@@ -106,6 +127,16 @@ def _num(row: dict, key: str, default: float = 0.0) -> float:
     return default if math.isnan(value) else value
 
 
+REQUIRED_FOLDS = ("F1", "F2", "F3")
+SCORE_PROTOCOL = "pooled_refit_oof_rmse_v1"
+
+
+def _score(row: dict, key: str) -> float | None:
+    """Lee una métrica; None si la columna no existe (filas antiguas)."""
+    value = _as_float(row.get(key))
+    return None if math.isnan(value) else value
+
+
 def _tie_key(row: dict) -> tuple:
     """Desempate acordado, en orden: 3h, F3, dispersión, U/V, sesgo T/RH, tiempo."""
     return (
@@ -118,19 +149,65 @@ def _tie_key(row: dict) -> tuple:
     )
 
 
-def best_run(model: str, min_folds: int = 3, tol: float = 0.01) -> dict | None:
-    """Mejor corrida del modelo; exige 3 folds y desempata si la diferencia < tol."""
+def _paired_sem(a: dict, b: dict) -> float:
+    """SEM de la diferencia por fold entre dos corridas.
+
+    Usa `score_3h_*` por fold; si una fila es antigua y no lo tiene, cae a
+    `score_*` (24 h). Es el precio de ruido que se exige superar antes de
+    declarar ganador.
+    """
+    diffs = []
+    for fold in REQUIRED_FOLDS:
+        av = _score(a, f"score_3h_{fold}")
+        bv = _score(b, f"score_3h_{fold}")
+        if av is None or bv is None:
+            av, bv = _score(a, f"score_{fold}"), _score(b, f"score_{fold}")
+        if av is not None and bv is not None:
+            diffs.append(av - bv)
+    n = len(diffs)
+    if n < 2:
+        return float("nan")
+    mean = sum(diffs) / n
+    var = sum((d - mean) ** 2 for d in diffs) / (n - 1)
+    return math.sqrt(var / n)
+
+
+def best_run(model: str, min_folds: int = 3, tol: float = 0.003) -> dict | None:
+    """Mejor corrida de 3 folds; manda `score_3h` y la ventaja debe ser real.
+
+    Solo entran corridas con exactamente F1, F2 y F3 (F4 es diagnóstico).
+    Si el candidato no supera al segundo por más de `tol` **y** más de 2 SEM,
+    la selección se declara ambigua: hay que pasar `--run` explícitamente.
+    """
     if not RUNS_CSV.exists():
         return None
     with RUNS_CSV.open(encoding="utf-8") as f:
         rows = [r for r in csv.DictReader(f) if r.get("model") == model]
-    rows = [r for r in rows if not math.isnan(_as_float(r.get("score_mean")))]
-    if not rows:
+
+    def eligible(row: dict) -> bool:
+        return (
+            _num(row, "n_folds") == min_folds
+            and row.get("score_protocol") == SCORE_PROTOCOL
+            and _score(row, "score_3h_mean") is not None
+            and all(_score(row, f"score_{f}") is not None for f in REQUIRED_FOLDS)
+        )
+
+    pool = [r for r in rows if eligible(r)]
+    if not pool:
         return None
-    full = [r for r in rows if _num(r, "n_folds") >= min_folds]
-    pool = full or rows
-    top = max(_num(r, "score_mean", float("-inf")) for r in pool)
-    contenders = [r for r in pool if top - _num(r, "score_mean", float("-inf")) <= tol]
-    if len(contenders) == 1:
-        return contenders[0]
-    return min(contenders, key=_tie_key)
+    ranked = sorted(
+        pool,
+        key=lambda r: (-_num(r, "score_3h_mean", float("-inf")), _tie_key(r)),
+    )
+    if len(ranked) == 1:
+        return ranked[0]
+
+    best, second = ranked[0], ranked[1]
+    delta = _score(best, "score_3h_mean") - _score(second, "score_3h_mean")
+    sem = _paired_sem(best, second)
+    if delta <= tol and (math.isnan(sem) or delta <= 2 * sem):
+        raise SystemExit(
+            f"selección ambigua para {model}: {best['run']} ({delta:+.4f} sobre "
+            f"{second['run']}, SEM={sem:.4f}). Pasa --run con la corrida elegida."
+        )
+    return best

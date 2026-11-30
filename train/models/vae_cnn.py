@@ -188,10 +188,18 @@ class VAECNN(Model):
         return torch.as_tensor(a, dtype=torch.float32, device=dev).permute(0, 3, 1, 2)
 
     @torch.no_grad()
-    def _predict(self, W: np.ndarray, h: np.ndarray) -> np.ndarray:
+    def _predict(
+        self,
+        W: np.ndarray,
+        h: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> np.ndarray:
         self.ae_.eval()
         self.pred_.eval()
         dev = self._dev()
+        clim_ = self.clim_ if clim is None else clim
+        sd_ = self.anom_sd_ if anom_sd is None else anom_sd
         out = []
         for s in range(0, len(W), 256):
             x = self._x(W[s:s + 256], dev)
@@ -205,13 +213,21 @@ class VAECNN(Model):
                     for _ in range(self.samples)
                 ]
                 a = torch.stack(draws).mean(0)
-            out.append((self.clim_[hb] + a.permute(0, 2, 3, 1).cpu().numpy() * self.anom_sd_).astype(np.float32))
+            out.append((clim_[hb] + a.permute(0, 2, 3, 1).cpu().numpy() * sd_).astype(np.float32))
         return np.concatenate(out, axis=0)
 
-    def _internal_score(self, W: np.ndarray, Y: np.ndarray, h: np.ndarray) -> float:
-        pred = self._predict(W, h)
+    def _internal_score(
+        self,
+        W: np.ndarray,
+        Y: np.ndarray,
+        h: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> float:
+        clim_ = self.clim_ if clim is None else clim
+        pred = self._predict(W, h, clim=clim_, anom_sd=anom_sd)
         r = rmse(pred, Y)
-        rc = rmse(self.clim_[h], Y)
+        rc = rmse(clim_[h], Y)
         return float(1.0 - (r / rc).mean())
 
     # ------------------------------------------------------------------- API
@@ -226,11 +242,6 @@ class VAECNN(Model):
         Y = split.Y[idx]
         h = hour_of_day(split.times[idx])
 
-        self.mu_x_ = split.X[idx].mean(axis=(0, 1, 2)).astype(np.float32)
-        self.sd_x_ = split.X[idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-        self.clim_ = climatology(Y, split.times[idx])
-        self.anom_sd_ = (Y - self.clim_[h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-
         n = len(idx)
         if self.val_frac > 0 and n >= 30:
             n_val = max(1, int(round(n * self.val_frac)))
@@ -239,6 +250,16 @@ class VAECNN(Model):
         else:
             tr_pos = np.arange(n)
             va_pos = None
+
+        fit_idx = idx[tr_pos]
+        fit_y = Y[tr_pos]
+        fit_h = h[tr_pos]
+        self.mu_x_ = split.X[fit_idx].mean(axis=(0, 1, 2)).astype(np.float32)
+        self.sd_x_ = split.X[fit_idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        self.clim_ = climatology(fit_y, split.times[fit_idx])
+        self.anom_sd_ = (fit_y - self.clim_[fit_h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        val_clim = self.clim_ if va_pos is not None else None
+        val_sd = self.anom_sd_ if va_pos is not None else None
 
         self.ae_ = Autoencoder(self.width, self.latent, self.use_dem).to(dev)
         self.pred_ = Predictor(self.width, self.latent, self.use_dem).to(dev)
@@ -255,6 +276,7 @@ class VAECNN(Model):
         sched_ae = torch.optim.lr_scheduler.OneCycleLR(
             opt_ae, max_lr=self.lr, total_steps=self.vae_epochs * steps_ae,
         )
+        updates_ae = 0
         for ep in range(1, self.vae_epochs + 1):
             self.ae_.train()
             order = np.random.permutation(tr_pos)
@@ -272,6 +294,7 @@ class VAECNN(Model):
                 loss.backward()
                 opt_ae.step()
                 sched_ae.step()
+                updates_ae += 1
                 total += float(loss.item()) * len(b)
             log.info("vae  epoch %02d/%d loss=%.4f %.1fs", ep, self.vae_epochs,
                      total / max(1, len(order)), time.time() - t0)
@@ -292,6 +315,7 @@ class VAECNN(Model):
         best = -np.inf
         best_state = None
         best_epoch = 0
+        updates = updates_ae
         for ep in range(1, self.epochs + 1):
             self.pred_.train()
             order = np.random.permutation(tr_pos)
@@ -309,10 +333,14 @@ class VAECNN(Model):
                 loss.backward()
                 opt.step()
                 sched.step()
+                updates += 1
                 total += float(loss.item()) * len(b)
             msg = f"pred epoch {ep:02d}/{self.epochs} loss={total / max(1, len(order)):.4f}"
             if va_pos is not None:
-                sc = self._internal_score(W[va_pos], Y[va_pos], h[va_pos])
+                sc = self._internal_score(
+                    W[va_pos], Y[va_pos], h[va_pos],
+                    clim=val_clim, anom_sd=val_sd,
+                )
                 msg += f" val={sc:.4f}"
                 if sc > best:
                     best = sc
@@ -329,9 +357,11 @@ class VAECNN(Model):
             self.ae_.load_state_dict(best_state["ae"])
             self.best_internal_score_ = float(best)
             self.best_epoch_ = int(best_epoch)
+            self.best_updates_ = int(updates_ae + best_epoch * steps)
         else:
             self.best_internal_score_ = None
             self.best_epoch_ = int(self.epochs)
+            self.best_updates_ = int(updates)
         self.ae_.eval()
         self.pred_.eval()
 
@@ -357,6 +387,7 @@ class VAECNN(Model):
                 "anom_sd": self.anom_sd_,
                 "best_epoch": getattr(self, "best_epoch_", None),
                 "best_internal_score": getattr(self, "best_internal_score_", None),
+                "best_updates": getattr(self, "best_updates_", None),
             },
             path,
         )
@@ -373,6 +404,7 @@ class VAECNN(Model):
         obj.anom_sd_ = ckpt["anom_sd"]
         obj.best_epoch_ = ckpt.get("best_epoch")
         obj.best_internal_score_ = ckpt.get("best_internal_score")
+        obj.best_updates_ = ckpt.get("best_updates")
         dev = obj._dev()
         obj.ae_ = Autoencoder(obj.width, obj.latent, obj.use_dem).to(dev)
         obj.pred_ = Predictor(obj.width, obj.latent, obj.use_dem).to(dev)

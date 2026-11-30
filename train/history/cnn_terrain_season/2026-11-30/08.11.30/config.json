@@ -1,0 +1,23 @@
+{
+  "model": "cnn_terrain_season",
+  "class": "train.models.cnn_terrain_season.CNNTerrainSeason",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto"
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "reposición de 07.33.10 (directorio borrado por limpieza)",
+  "git_commit": "41394f4",
+  "started_at": "2026-11-30T08:11:30"
+}

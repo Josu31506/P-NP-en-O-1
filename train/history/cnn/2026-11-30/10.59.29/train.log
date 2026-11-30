@@ -1,0 +1,142 @@
+2026-11-30 10:59:29 INFO  run=2026-11-30/10.59.29 model=cnn seed=0
+2026-11-30 10:59:29 INFO  config={"batch_size": 32, "device": "auto", "epochs": 25, "lr": 0.002, "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 64}
+2026-11-30 10:59:29 INFO  folds=['F1', 'F2', 'F3'] git=41394f4
+2026-11-30 10:59:29 INFO  F1 train=903 val=617 train=2024021800..2024033121 val=2024040100..2024043023
+2026-11-30 10:59:34 INFO  epoch 01/25 loss=0.9892 val=0.0163 3.5s
+2026-11-30 10:59:37 INFO  epoch 02/25 loss=0.8647 val=0.0548 3.3s
+2026-11-30 10:59:41 INFO  epoch 03/25 loss=0.7390 val=0.1142 3.3s
+2026-11-30 10:59:44 INFO  epoch 04/25 loss=0.6465 val=0.1406 3.4s
+2026-11-30 10:59:47 INFO  epoch 05/25 loss=0.6312 val=0.1512 3.3s
+2026-11-30 10:59:51 INFO  epoch 06/25 loss=0.5792 val=0.1573 3.3s
+2026-11-30 10:59:54 INFO  epoch 07/25 loss=0.5548 val=0.1810 3.2s
+2026-11-30 10:59:57 INFO  epoch 08/25 loss=0.5438 val=0.1701 3.3s
+2026-11-30 11:00:01 INFO  epoch 09/25 loss=0.5217 val=0.1548 3.3s
+2026-11-30 11:00:04 INFO  epoch 10/25 loss=0.4969 val=0.1665 3.4s
+2026-11-30 11:00:07 INFO  epoch 11/25 loss=0.4870 val=0.1748 3.2s
+2026-11-30 11:00:10 INFO  epoch 12/25 loss=0.4720 val=0.1735 3.3s
+2026-11-30 11:00:14 INFO  epoch 13/25 loss=0.4632 val=0.1783 3.3s
+2026-11-30 11:00:17 INFO  epoch 14/25 loss=0.4477 val=0.1901 3.2s
+2026-11-30 11:00:20 INFO  epoch 15/25 loss=0.4377 val=0.1670 3.3s
+2026-11-30 11:00:23 INFO  epoch 16/25 loss=0.4306 val=0.1811 3.2s
+2026-11-30 11:00:27 INFO  epoch 17/25 loss=0.4209 val=0.1835 3.2s
+2026-11-30 11:00:30 INFO  epoch 18/25 loss=0.4137 val=0.1814 3.2s
+2026-11-30 11:00:33 INFO  epoch 19/25 loss=0.4091 val=0.1758 3.3s
+2026-11-30 11:00:36 INFO  epoch 20/25 loss=0.4033 val=0.1883 3.2s
+2026-11-30 11:00:40 INFO  epoch 21/25 loss=0.3998 val=0.1844 3.2s
+2026-11-30 11:00:43 INFO  epoch 22/25 loss=0.3967 val=0.1846 3.3s
+2026-11-30 11:00:46 INFO  epoch 23/25 loss=0.3952 val=0.1852 3.3s
+2026-11-30 11:00:49 INFO  epoch 24/25 loss=0.3939 val=0.1843 3.4s
+2026-11-30 11:00:53 INFO  epoch 25/25 loss=0.3936 val=0.1845 3.3s
+2026-11-30 11:00:53 INFO  F1 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 29, 'probe_train_examples': 768, 'refit_train_examples': 903, 'selected_updates': 336, 'epochs': 12}
+2026-11-30 11:00:57 INFO  epoch 01/12 loss=0.9710 3.7s
+2026-11-30 11:01:00 INFO  epoch 02/12 loss=0.7847 3.6s
+2026-11-30 11:01:04 INFO  epoch 03/12 loss=0.6699 3.6s
+2026-11-30 11:01:08 INFO  epoch 04/12 loss=0.6103 3.7s
+2026-11-30 11:01:11 INFO  epoch 05/12 loss=0.5713 3.7s
+2026-11-30 11:01:15 INFO  epoch 06/12 loss=0.5442 3.6s
+2026-11-30 11:01:18 INFO  epoch 07/12 loss=0.5318 3.7s
+2026-11-30 11:01:22 INFO  epoch 08/12 loss=0.5106 3.7s
+2026-11-30 11:01:26 INFO  epoch 09/12 loss=0.4934 3.6s
+2026-11-30 11:01:29 INFO  epoch 10/12 loss=0.4825 3.7s
+2026-11-30 11:01:33 INFO  epoch 11/12 loss=0.4759 3.7s
+2026-11-30 11:01:37 INFO  epoch 12/12 loss=0.4718 3.6s
+2026-11-30 11:01:38 INFO  F1 predicciones guardadas para diagnóstico
+2026-11-30 11:01:39 INFO  F1 done score=0.1166 score_3h=0.1208 ratio={'RH': 0.854, 'T': 0.896, 'U': 0.835, 'V': 0.949} alpha*=0.9 fit=127.3s
+2026-11-30 11:01:39 INFO  F2 train=1520 val=719 train=2024021800..2024043023 val=2024050100..2024053023
+2026-11-30 11:01:45 INFO  epoch 01/25 loss=0.9791 val=0.0075 5.9s
+2026-11-30 11:01:50 INFO  epoch 02/25 loss=0.8263 val=0.0327 5.5s
+2026-11-30 11:01:56 INFO  epoch 03/25 loss=0.7177 val=0.0659 5.8s
+2026-11-30 11:02:02 INFO  epoch 04/25 loss=0.6631 val=0.0556 5.7s
+2026-11-30 11:02:07 INFO  epoch 05/25 loss=0.6380 val=0.0586 5.7s
+2026-11-30 11:02:13 INFO  epoch 06/25 loss=0.6115 val=0.0480 5.9s
+2026-11-30 11:02:19 INFO  epoch 07/25 loss=0.6127 val=0.0715 5.8s
+2026-11-30 11:02:25 INFO  epoch 08/25 loss=0.5778 val=0.0977 5.8s
+2026-11-30 11:02:31 INFO  epoch 09/25 loss=0.5506 val=0.0977 5.8s
+2026-11-30 11:02:36 INFO  epoch 10/25 loss=0.5477 val=0.1170 5.7s
+2026-11-30 11:02:42 INFO  epoch 11/25 loss=0.5217 val=0.1260 5.6s
+2026-11-30 11:02:48 INFO  epoch 12/25 loss=0.5095 val=0.1295 5.7s
+2026-11-30 11:02:54 INFO  epoch 13/25 loss=0.4978 val=0.1328 6.0s
+2026-11-30 11:02:59 INFO  epoch 14/25 loss=0.4931 val=0.1306 5.7s
+2026-11-30 11:03:05 INFO  epoch 15/25 loss=0.4833 val=0.1293 5.6s
+2026-11-30 11:03:11 INFO  epoch 16/25 loss=0.4694 val=0.1429 5.7s
+2026-11-30 11:03:16 INFO  epoch 17/25 loss=0.4598 val=0.1429 5.7s
+2026-11-30 11:03:22 INFO  epoch 18/25 loss=0.4526 val=0.1428 5.8s
+2026-11-30 11:03:28 INFO  epoch 19/25 loss=0.4446 val=0.1440 5.8s
+2026-11-30 11:03:34 INFO  epoch 20/25 loss=0.4396 val=0.1459 5.8s
+2026-11-30 11:03:40 INFO  epoch 21/25 loss=0.4347 val=0.1467 5.8s
+2026-11-30 11:03:45 INFO  epoch 22/25 loss=0.4321 val=0.1501 5.8s
+2026-11-30 11:03:51 INFO  epoch 23/25 loss=0.4291 val=0.1486 6.0s
+2026-11-30 11:03:57 INFO  epoch 24/25 loss=0.4278 val=0.1487 5.9s
+2026-11-30 11:04:03 INFO  epoch 25/25 loss=0.4271 val=0.1489 5.9s
+2026-11-30 11:04:03 INFO  F2 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 48, 'probe_train_examples': 1292, 'refit_train_examples': 1520, 'selected_updates': 902, 'epochs': 19}
+2026-11-30 11:04:10 INFO  epoch 01/19 loss=0.9686 6.4s
+2026-11-30 11:04:16 INFO  epoch 02/19 loss=0.8138 6.4s
+2026-11-30 11:04:23 INFO  epoch 03/19 loss=0.7236 6.4s
+2026-11-30 11:04:29 INFO  epoch 04/19 loss=0.6684 6.3s
+2026-11-30 11:04:35 INFO  epoch 05/19 loss=0.6495 6.2s
+2026-11-30 11:04:41 INFO  epoch 06/19 loss=0.6205 6.2s
+2026-11-30 11:04:48 INFO  epoch 07/19 loss=0.5890 6.3s
+2026-11-30 11:04:54 INFO  epoch 08/19 loss=0.5728 6.3s
+2026-11-30 11:05:00 INFO  epoch 09/19 loss=0.5605 6.3s
+2026-11-30 11:05:07 INFO  epoch 10/19 loss=0.5340 6.3s
+2026-11-30 11:05:13 INFO  epoch 11/19 loss=0.5214 6.4s
+2026-11-30 11:05:19 INFO  epoch 12/19 loss=0.5077 6.3s
+2026-11-30 11:05:25 INFO  epoch 13/19 loss=0.5007 6.3s
+2026-11-30 11:05:32 INFO  epoch 14/19 loss=0.4879 6.2s
+2026-11-30 11:05:38 INFO  epoch 15/19 loss=0.4798 6.3s
+2026-11-30 11:05:44 INFO  epoch 16/19 loss=0.4741 6.1s
+2026-11-30 11:05:51 INFO  epoch 17/19 loss=0.4688 6.4s
+2026-11-30 11:05:57 INFO  epoch 18/19 loss=0.4665 6.4s
+2026-11-30 11:06:03 INFO  epoch 19/19 loss=0.4650 6.3s
+2026-11-30 11:06:04 INFO  F2 predicciones guardadas para diagnóstico
+2026-11-30 11:06:06 INFO  F2 done score=0.2225 score_3h=0.2238 ratio={'RH': 0.607, 'T': 0.681, 'U': 0.878, 'V': 0.944} alpha*=1 fit=264.6s
+2026-11-30 11:06:06 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-11-30 11:06:14 INFO  epoch 01/25 loss=0.9661 val=0.0276 8.2s
+2026-11-30 11:06:22 INFO  epoch 02/25 loss=0.8239 val=0.1003 8.0s
+2026-11-30 11:06:30 INFO  epoch 03/25 loss=0.7390 val=0.1274 8.2s
+2026-11-30 11:06:39 INFO  epoch 04/25 loss=0.6872 val=0.1670 8.1s
+2026-11-30 11:06:47 INFO  epoch 05/25 loss=0.6583 val=0.2156 8.2s
+2026-11-30 11:06:55 INFO  epoch 06/25 loss=0.6349 val=0.2158 8.1s
+2026-11-30 11:07:03 INFO  epoch 07/25 loss=0.6143 val=0.2496 8.2s
+2026-11-30 11:07:11 INFO  epoch 08/25 loss=0.5876 val=0.2547 8.2s
+2026-11-30 11:07:19 INFO  epoch 09/25 loss=0.5657 val=0.2638 8.2s
+2026-11-30 11:07:27 INFO  epoch 10/25 loss=0.5545 val=0.2667 8.2s
+2026-11-30 11:07:36 INFO  epoch 11/25 loss=0.5442 val=0.2802 8.1s
+2026-11-30 11:07:44 INFO  epoch 12/25 loss=0.5273 val=0.2691 8.3s
+2026-11-30 11:07:52 INFO  epoch 13/25 loss=0.5154 val=0.2857 8.2s
+2026-11-30 11:08:00 INFO  epoch 14/25 loss=0.5039 val=0.2898 8.1s
+2026-11-30 11:08:08 INFO  epoch 15/25 loss=0.4961 val=0.2843 8.2s
+2026-11-30 11:08:16 INFO  epoch 16/25 loss=0.4849 val=0.2820 7.9s
+2026-11-30 11:08:24 INFO  epoch 17/25 loss=0.4793 val=0.2831 8.1s
+2026-11-30 11:08:33 INFO  epoch 18/25 loss=0.4705 val=0.2914 8.1s
+2026-11-30 11:08:41 INFO  epoch 19/25 loss=0.4617 val=0.2942 8.1s
+2026-11-30 11:08:49 INFO  epoch 20/25 loss=0.4570 val=0.2956 8.2s
+2026-11-30 11:08:57 INFO  epoch 21/25 loss=0.4536 val=0.2969 8.2s
+2026-11-30 11:09:05 INFO  epoch 22/25 loss=0.4493 val=0.2932 8.1s
+2026-11-30 11:09:13 INFO  epoch 23/25 loss=0.4465 val=0.2967 8.3s
+2026-11-30 11:09:22 INFO  epoch 24/25 loss=0.4448 val=0.2979 8.2s
+2026-11-30 11:09:30 INFO  epoch 25/25 loss=0.4441 val=0.2964 8.1s
+2026-11-30 11:09:30 INFO  F3 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 70, 'probe_train_examples': 1903, 'refit_train_examples': 2239, 'selected_updates': 1440, 'epochs': 21}
+2026-11-30 11:09:39 INFO  epoch 01/21 loss=0.9566 9.1s
+2026-11-30 11:09:48 INFO  epoch 02/21 loss=0.7920 8.8s
+2026-11-30 11:09:57 INFO  epoch 03/21 loss=0.6888 8.8s
+2026-11-30 11:10:06 INFO  epoch 04/21 loss=0.6480 8.9s
+2026-11-30 11:10:15 INFO  epoch 05/21 loss=0.6037 8.9s
+2026-11-30 11:10:23 INFO  epoch 06/21 loss=0.5890 8.9s
+2026-11-30 11:10:32 INFO  epoch 07/21 loss=0.5595 8.9s
+2026-11-30 11:10:41 INFO  epoch 08/21 loss=0.5409 8.9s
+2026-11-30 11:10:50 INFO  epoch 09/21 loss=0.5223 9.0s
+2026-11-30 11:10:59 INFO  epoch 10/21 loss=0.5074 8.9s
+2026-11-30 11:11:08 INFO  epoch 11/21 loss=0.5018 8.9s
+2026-11-30 11:11:17 INFO  epoch 12/21 loss=0.4859 8.9s
+2026-11-30 11:11:26 INFO  epoch 13/21 loss=0.4720 8.8s
+2026-11-30 11:11:35 INFO  epoch 14/21 loss=0.4643 8.8s
+2026-11-30 11:11:43 INFO  epoch 15/21 loss=0.4555 9.0s
+2026-11-30 11:11:52 INFO  epoch 16/21 loss=0.4472 8.8s
+2026-11-30 11:12:01 INFO  epoch 17/21 loss=0.4402 8.8s
+2026-11-30 11:12:10 INFO  epoch 18/21 loss=0.4372 8.8s
+2026-11-30 11:12:19 INFO  epoch 19/21 loss=0.4336 9.0s
+2026-11-30 11:12:28 INFO  epoch 20/21 loss=0.4312 8.9s
+2026-11-30 11:12:37 INFO  epoch 21/21 loss=0.4299 8.9s
+2026-11-30 11:12:38 INFO  F3 predicciones guardadas para diagnóstico
+2026-11-30 11:12:39 INFO  F3 done score=0.3486 score_3h=0.3467 ratio={'RH': 0.434, 'T': 0.522, 'U': 0.779, 'V': 0.87} alpha*=1 fit=390.9s

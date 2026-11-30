@@ -35,11 +35,10 @@ class Net(nn.Module):
             nn.Conv2d(width, 4, 1),
         )
 
-    def forward(self, x: torch.Tensor, h: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, tf: torch.Tensor) -> torch.Tensor:
         b = x.shape[0]
         x = x.permute(0, 1, 4, 2, 3).reshape(b, 12, 17, 13)
-        ang = 2 * math.pi * h / 24
-        hh = torch.stack([torch.sin(ang), torch.cos(ang)], 1)[..., None, None].expand(b, 2, 17, 13)
+        hh = tf[..., None, None].expand(b, tf.shape[1], 17, 13)
         f = self.enc(torch.cat([x, hh], 1))
         f = F.grid_sample(f, self.grid.expand(b, -1, -1, -1), align_corners=True)
         f = torch.cat([f, self.dem.expand(b, -1, -1, -1), self.static.expand(b, -1, -1, -1)], 1)
@@ -100,31 +99,65 @@ class CNN(Model):
         self.net_.grid.copy_(grid)
         self.net_.dem.copy_(dem)
 
-    def _x(self, W: np.ndarray, dev: str) -> torch.Tensor:
+    def _time_features(self, times: np.ndarray) -> np.ndarray:
+        """Features temporales por muestra: hora del día (sin, cos)."""
+        h = hour_of_day(times)
+        ang = 2.0 * np.pi * h / 24.0
+        return np.stack([np.sin(ang), np.cos(ang)], 1).astype(np.float32)
+
+    def _x(self, W: np.ndarray, dev: str, h: np.ndarray | None = None) -> torch.Tensor:
         return torch.as_tensor((W - self.mu_x_) / self.sd_x_, dtype=torch.float32, device=dev)
+
+    def _extra_state(self) -> dict:
+        return {}
+
+    def _restore_extra_state(self, ckpt: dict) -> None:
+        pass
 
     def _y(self, Y: np.ndarray, h: np.ndarray, dev: str) -> torch.Tensor:
         return torch.as_tensor((Y - self.clim_[h]) / self.anom_sd_, dtype=torch.float32, device=dev)
 
     @torch.no_grad()
-    def _predict(self, W: np.ndarray, h: np.ndarray) -> np.ndarray:
+    def _predict(
+        self,
+        W: np.ndarray,
+        h: np.ndarray,
+        tf: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> np.ndarray:
         self.net_.eval()
         dev = self._dev()
+        clim_ = self.clim_ if clim is None else clim
+        sd_ = self.anom_sd_ if anom_sd is None else anom_sd
         out = []
         for s in range(0, len(W), 256):
-            x = self._x(W[s:s + 256], dev)
             hb = h[s:s + 256]
-            a = self.net_(x, torch.as_tensor(hb, dtype=torch.float32, device=dev))
-            out.append((self.clim_[hb] + a.cpu().numpy() * self.anom_sd_).astype(np.float32))
+            x = self._x(W[s:s + 256], dev, hb)
+            tfb = torch.as_tensor(tf[s:s + 256], dtype=torch.float32, device=dev)
+            a = self.net_(x, tfb)
+            out.append((clim_[hb] + a.cpu().numpy() * sd_).astype(np.float32))
         return np.concatenate(out, axis=0)
 
-    def _internal_score(self, W: np.ndarray, Y: np.ndarray, h: np.ndarray) -> float:
-        pred = self._predict(W, h)
+    def _internal_score(
+        self,
+        W: np.ndarray,
+        Y: np.ndarray,
+        h: np.ndarray,
+        tf: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> float:
+        clim_ = self.clim_ if clim is None else clim
+        pred = self._predict(W, h, tf, clim=clim_, anom_sd=anom_sd)
         r = rmse(pred, Y)
-        rc = rmse(self.clim_[h], Y)
+        rc = rmse(clim_[h], Y)
         return float(1.0 - (r / rc).mean())
 
     # ------------------------------------------------------------------- API
+    def _make_net(self) -> Net:
+        return Net(self.width)
+
     def fit(self, split: Split) -> None:
         if split.Y is None:
             raise ValueError("CNN necesita Y para entrenar")
@@ -136,14 +169,7 @@ class CNN(Model):
         Y = split.Y[idx]
         t = split.times[idx]
         h = hour_of_day(t)
-
-        self.mu_x_ = split.X[idx].mean(axis=(0, 1, 2)).astype(np.float32)
-        self.sd_x_ = split.X[idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-        self.clim_ = climatology(Y, t)
-        self.anom_sd_ = (Y - self.clim_[h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-
-        self.net_ = Net(self.width).to(dev)
-        self._set_static(split, dev)
+        tf = self._time_features(t)
 
         n = len(idx)
         if self.val_frac > 0 and n >= 30:
@@ -154,6 +180,22 @@ class CNN(Model):
             tr_pos = np.arange(n)
             va_pos = None
 
+        # Todos los normalizadores se ajustan solo con las muestras que
+        # participan en el gradiente. La validación interna no puede aportar
+        # estadísticas de X ni de Y al entrenamiento.
+        fit_idx = idx[tr_pos]
+        fit_y = Y[tr_pos]
+        fit_h = h[tr_pos]
+        self.mu_x_ = split.X[fit_idx].mean(axis=(0, 1, 2)).astype(np.float32)
+        self.sd_x_ = split.X[fit_idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        self.clim_ = climatology(fit_y, t[tr_pos])
+        self.anom_sd_ = (fit_y - self.clim_[fit_h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        val_clim = self.clim_ if va_pos is not None else None
+        val_sd = self.anom_sd_ if va_pos is not None else None
+
+        self.net_ = self._make_net().to(dev)
+        self._set_static(split, dev)
+
         opt = torch.optim.AdamW(self.net_.parameters(), lr=self.lr, weight_decay=self.weight_decay)
         steps = max(1, int(np.ceil(len(tr_pos) / self.batch_size)))
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=self.lr, total_steps=self.epochs * steps)
@@ -161,6 +203,7 @@ class CNN(Model):
         best = -np.inf
         best_state = None
         best_epoch = 0
+        updates = 0
 
         for ep in range(1, self.epochs + 1):
             self.net_.train()
@@ -169,19 +212,23 @@ class CNN(Model):
             total = 0.0
             for s in range(0, len(order), self.batch_size):
                 b = order[s:s + self.batch_size]
-                x = self._x(W[b], dev)
                 hb = h[b]
+                x = self._x(W[b], dev, hb)
                 y = self._y(Y[b], hb, dev)
-                pred = self.net_(x, torch.as_tensor(hb, dtype=torch.float32, device=dev))
+                pred = self.net_(x, torch.as_tensor(tf[b], dtype=torch.float32, device=dev))
                 loss = F.mse_loss(pred, y)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 opt.step()
                 sched.step()
+                updates += 1
                 total += float(loss.item()) * len(b)
             msg = f"epoch {ep:02d}/{self.epochs} loss={total / max(1, len(order)):.4f}"
             if va_pos is not None:
-                sc = self._internal_score(W[va_pos], Y[va_pos], h[va_pos])
+                sc = self._internal_score(
+                    W[va_pos], Y[va_pos], h[va_pos], tf[va_pos],
+                    clim=val_clim, anom_sd=val_sd,
+                )
                 msg += f" val={sc:.4f}"
                 if sc > best:
                     best = sc
@@ -194,9 +241,11 @@ class CNN(Model):
             self.net_.load_state_dict(best_state)
             self.best_internal_score_ = float(best)
             self.best_epoch_ = int(best_epoch)
+            self.best_updates_ = int(best_epoch * steps)
         else:
             self.best_internal_score_ = None
             self.best_epoch_ = int(self.epochs)
+            self.best_updates_ = int(updates)
         self.net_.eval()
 
     def predict(self, split: Split) -> np.ndarray:
@@ -204,8 +253,9 @@ class CNN(Model):
             raise RuntimeError("llama a fit() antes de predict()")
         idx = split.eval_indices
         W = make_windows(split.X, split.times)[idx]
-        h = hour_of_day(split.times[idx])
-        return self._predict(W, h)
+        times = split.times[idx]
+        h = hour_of_day(times)
+        return self._predict(W, h, self._time_features(times))
 
     def save(self, path: str | Path) -> None:
         path = Path(path)
@@ -220,6 +270,8 @@ class CNN(Model):
                 "anom_sd": self.anom_sd_,
                 "best_epoch": getattr(self, "best_epoch_", None),
                 "best_internal_score": getattr(self, "best_internal_score_", None),
+                "best_updates": getattr(self, "best_updates_", None),
+                **self._extra_state(),
             },
             path,
         )
@@ -236,7 +288,9 @@ class CNN(Model):
         obj.anom_sd_ = ckpt["anom_sd"]
         obj.best_epoch_ = ckpt.get("best_epoch")
         obj.best_internal_score_ = ckpt.get("best_internal_score")
-        obj.net_ = Net(obj.width).to(obj._dev())
+        obj.best_updates_ = ckpt.get("best_updates")
+        obj._restore_extra_state(ckpt)
+        obj.net_ = obj._make_net().to(obj._dev())
         obj.net_.load_state_dict(ckpt["state_dict"])
         obj.net_.eval()
         return obj

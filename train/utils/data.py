@@ -157,6 +157,13 @@ def hour_of_day(times: np.ndarray) -> np.ndarray:
     return np.array([int(t[-2:]) for t in times], dtype=np.int64)
 
 
+def dayofyear_features(times: np.ndarray) -> np.ndarray:
+    """(n, 2): sin/cos del día del año, con periodo 365.25."""
+    doy = pd.to_datetime(times, format="%Y%m%d%H").dayofyear.to_numpy()
+    ang = 2.0 * np.pi * (doy - 1) / 365.25
+    return np.stack([np.sin(ang), np.cos(ang)], 1).astype(np.float32)
+
+
 def climatology(Y: np.ndarray, times: np.ndarray) -> np.ndarray:
     """(24, 70, 35, 4): promedio por hora del día y celda."""
     h = hour_of_day(times)

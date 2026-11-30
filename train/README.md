@@ -25,8 +25,17 @@ Este directorio separa tres cosas:
 # Evaluar un modelo en los 3 folds (F1, F2, F3)
 python -m train.run_train --model cnn
 
+# Diagnóstico reciente separado (F4: 16–30 de junio)
+python -m train.run_train --model cnn --folds F4 --note f4-reciente
+
+# CNN con features derivadas del relieve (pendiente, orientación, curvatura, ...)
+python -m train.run_train --model cnn_terrain --save-preds --note "relieve"
+
 # Cambiar hiperparámetros sin tocar código
 python -m train.run_train --model cnn --set epochs=15 --set width=32 --note "más ancho"
+
+# VAE independiente por variable (4 entrenamientos por fold; ~4x el tiempo de vae)
+python -m train.run_train --model vae_per_var --save-preds --note "vae una por variable"
 
 # Prueba rápida de un solo fold
 python -m train.run_train --model cnn --set epochs=1 --set width=16 --folds F1 --note smoke
@@ -42,7 +51,12 @@ python -m train.run_test --model cnn --run 2026-11-29/14.08.05
 
 # Probar sin pisar models/modelo.pt
 python -m train.run_test --model cnn --out /tmp/submission.csv --no-publish
+
+# Guardar las predicciones de cada fold junto a sus métricas
+python -m train.run_train --model cnn --save-preds --note "diagnóstico"
 ```
+
+`--save-preds` agrega `F*/pred.npy` al directorio de la corrida. El pipeline no consume esos archivos para seleccionar un modelo; quedan como artefactos de la corrida para análisis externo.
 
 ## Contrato de un modelo
 
@@ -63,9 +77,13 @@ Y registrarse en `train/models/__init__.py`:
 MODELS = {
     "climatology": Climatology,
     "cnn": CNN,
+    "cnn_terrain": CNNTerrain,  # CNN + pendiente/orientación/curvatura/diferencia DEM
+    "cnn_terrain_season": CNNTerrainSeason,  # + día del año y anomalía GFS horaria
+    "cnn_terrain_doy": CNNTerrainDOY,  # solo + día del año
     "unet": UNetModel,    # U-Net con skips sobre la grilla WRF + DEM
     "vae": VAE,           # VAE condicional puro: latente por celda GFS + DEM
     "vae_cnn": VAECNN,    # experimento anterior: VAE sobre Y + CNN GFS->latente
+    "vae_per_var": VAEPerVar,  # cuatro VAE independientes, una por variable
     "mimodelo": MiModelo,
 }
 ```
@@ -83,7 +101,7 @@ Ventana expansiva, siempre hacia adelante:
 | F3 | feb–may | junio |
 | F4 | feb–16 jun | 16–30 jun (solo diagnóstico) |
 
-`F4` no corre por defecto: se pide con `--folds F1,F2,F3,F4`. Si se corre, sí entra en `score_mean` y en la mediana de épocas, así que esa corrida **no** es comparable con las de 3 folds: úsala solo como diagnóstico.
+`F4` no corre por defecto: se pide con `--folds F4` para medir el bloque más reciente como diagnóstico separado. Si se incluye junto con F1/F2/F3, **no entra en el score agregado ni en `best_run`**: se conserva aparte (solapa con F3). Su RMSE de climatología en horas 3h también se registra para explicar el denominador del skill score.
 
 El test oficial (`2024-07-02` a `2024-08-04`) **no se toca**. No tiene `Y`, así que no se puede calcular score local: solo se registra el score público de Kaggle.
 
@@ -110,24 +128,31 @@ train/history/
 
 ## Métricas
 
-- `score`: la métrica oficial, `1 - mean(RMSE_v / RMSE_clim_v)`. **Manda**: decide el mejor run.
-- `score_3h`: la misma, solo con horas 00, 03, …, 21 UTC (como evalúa Kaggle). Se usa como desempate.
+- `score`: la métrica oficial, `1 - mean(RMSE_v / RMSE_clim_v)`, en las 24 horas.
+- `score_3h`: la misma, solo con horas 00, 03, …, 21 UTC (como evalúa Kaggle). **Manda**: ordena `best_run`.
+- En `summary.json` y `runs.csv`, el agregado de F1/F2/F3 combina errores cuadrados y calcula RMSE una vez sobre todas las observaciones OOF. No promedia skill scores normalizados por mes. Además, cada fold selecciona actualizaciones en su validación interna y luego reentrena con todo el train disponible del fold antes de puntuar. El protocolo se identifica como `pooled_refit_oof_rmse_v1`; filas viejas quedan fuera de `best_run`.
 - `ratio_v`: RMSE del modelo / RMSE de la climatología. Menor es mejor; 1.0 = climatología.
+- `rmse_clim_3h`: RMSE del baseline climatológico en las horas 3h; junto a `rmse_3h` y `ratio_3h` permite separar el error del modelo del efecto del denominador.
 - `bias_v`: sesgo medio (`pred - true`). Útil para `T` y `RH`.
+- `alpha_scores`: `score` de `clim + α·(pred − clim)` para `α ∈ {0, 0.5, 0.75, 0.9, 1, 1.1, 1.25}`. Es reporte obligatorio de finalistas; `α=1` es el modelo sin contracción. Nunca reemplaza al score principal.
 
 ## Cómo se elige el mejor run
 
-`run_test` filtra `runs.csv` por modelo (solo corridas con los 3 folds) y toma el mayor `score_mean`. Si dos corridas difieren en menos de `0.01`, desempata en este orden:
+`best_run` solo acepta corridas con **exactamente F1, F2 y F3** y ordena por `score_3h_mean`, no por `score`. Si el primero no supera al segundo en más de `0.003` **y** en más de `2·SEM` (SEM de la diferencia por fold), la elección se declara ambigua y `run_test` pide `--run` explícito. En caso de diferencia clara, el desempate es:
 
-1. mayor `score_3h_mean`
-2. mayor `score_F3` (junio, el mes más parecido al test)
-3. menor `score_std` (más estable entre folds)
-4. menor promedio de `ratio_U` y `ratio_V`
-5. menor sesgo absoluto medio de `T` y `RH`
-6. menor `duration_s` (modelo más rápido)
+1. mayor `score_F3` (junio, el mes más parecido al test)
+2. menor `score_std` (más estable entre folds)
+3. menor promedio de `ratio_U` y `ratio_V`
+4. menor sesgo absoluto medio de `T` y `RH`
+5. menor `duration_s` (modelo más rápido)
+
+Las filas antiguas de `runs.csv` no tienen `score_3h_F*`; el SEM se estima con `score_F*` y, si no hay ventaja medible, hay que pasar `--run`. El encabezado se migra automáticamente al append siguiente.
 
 ## Notas
 
-- La climatología de cada fold se calcula **solo con su train**. El modelo nunca ve `Y_eval`.
-- La CNN usa una validación interna (último 15 % del train del fold) para elegir la mejor época. El fold de evaluación queda intacto.
-- En `run_test` se entrena con todo el train, usando como `epochs` la mediana de las mejores épocas de los folds.
+- La climatología del **fold** se calcula solo con su train. El modelo nunca ve `Y_eval`.
+- La climatología de la **validación interna** (último 15 % del train del fold) se calcula solo con `tr_pos`. Antes incluía `Y_val` y contagiaba la elección de época (fuga corregida 2026-11-30).
+- Cada `metrics.json` guarda `best_updates = best_epoch × pasos_por_epoca`. `run_test` transfiere **actualizaciones**, no épocas: `epochs = round(best_updates / pasos_con_todo_el_train)`. Así el modelo final recibió el mismo número de pasos del optimizador que el punto validado.
+- `vae_per_var` guarda actualizaciones **por variable** y `run_test` entrena cada VAE con su propia épocas (`epochs_per_var`), en vez de aplicar una mediana global.
+- `--set epochs=...` sigue teniendo prioridad sobre el presupuesto calculado.
+- `run_test` imprime y guarda en `weights.json` el reporte de finalistas: contracción hacia climatología por fold y F4 separado.

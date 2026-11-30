@@ -9,6 +9,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import logging
 import shutil
@@ -46,6 +47,96 @@ def resolve_run_dir(model: str, run: str | None) -> tuple[str, Path]:
         model, row["run"], row.get("score_mean"),
     )
     return row["run"], HISTORY_DIR / model / row["run"]
+
+
+def resolve_fit_budget(
+    run_dir: Path,
+    cfg: dict,
+    n_train: int,
+    overrides: dict,
+    model_cls,
+) -> tuple[dict, dict]:
+    """Traduce las actualizaciones validadas en los folds al fit final.
+
+    El número de épocas no es portable: cambia el tamaño del train y, con él,
+    los pasos por época del optimizador. Lo que se transfiere son actualizaciones.
+    `--set epochs=...` sigue ganando si el usuario lo da explícitamente.
+    """
+    steps = max(1, int(np.ceil(n_train / max(1, int(cfg.get("batch_size", 32))))))
+    info = {"steps_per_epoch": steps, "source": None, "best_updates": None}
+    if "epochs" in overrides:
+        info["source"] = "override"
+        info["final_epochs"] = int(cfg["epochs"])
+        return {}, info
+
+    paths = [run_dir / f / "metrics.json" for f in ("F1", "F2", "F3")]
+    paths = [p for p in paths if p.exists()]
+    docs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    updates = [d.get("best_updates") for d in docs if d.get("best_updates") is not None]
+    info["best_updates"] = updates
+
+    per_var = {v: [int(u[v]) for u in updates if isinstance(u, dict) and v in u] for v in VARS}
+    if any(per_var.values()):
+        epochs_by_var = {
+            v: max(1, int(round(float(np.median(vals)) / steps)))
+            for v, vals in per_var.items() if vals
+        }
+        accepts_per_var = "epochs_per_var" in inspect.signature(model_cls.__init__).parameters
+        info["epochs_per_var"] = epochs_by_var
+        if accepts_per_var:
+            info["source"] = "best_updates por variable"
+            info["final_epochs"] = int(round(float(np.median(list(epochs_by_var.values())))))
+            return {
+                "epochs_per_var": epochs_by_var,
+                "epochs": info["final_epochs"],
+            }, info
+        updates = [float(np.median(list(epochs_by_var.values()))) * steps]
+
+    if updates:
+        total = float(np.median([float(u) for u in updates]))
+        fixed = int(cfg.get("vae_epochs", 0)) * steps  # VAECNN: etapa 1 + etapa 2
+        total = max(1.0, total - fixed)
+        epochs = max(1, int(round(total / steps)))
+        info["source"] = "best_updates"
+        info["final_epochs"] = epochs
+        return {"epochs": epochs}, info
+
+    # Corridas anteriores al registro de actualizaciones: se mantiene el criterio
+    # antiguo, pero queda marcado como legado.
+    epochs = [int(d["best_epoch"]) for d in docs if d.get("best_epoch")]
+    fallback = int(round(float(np.median(epochs)))) if epochs else int(cfg.get("epochs", 25))
+    info["source"] = "best_epoch (legado)"
+    info["final_epochs"] = fallback
+    return {"epochs": fallback}, info
+
+
+def finalist_report(run_dir: Path) -> dict:
+    """Contracción hacia climatología y F4 separados del promedio de 3 folds."""
+    report = {}
+    for fold in ("F1", "F2", "F3", "F4"):
+        path = run_dir / fold / "metrics.json"
+        if not path.exists():
+            continue
+        d = json.loads(path.read_text(encoding="utf-8"))
+        sweep = d.get("alpha_scores") or {}
+        report[fold] = {
+            "score": d.get("score"),
+            "score_3h": d.get("score_3h"),
+            "best_epoch": d.get("best_epoch"),
+            "best_updates": d.get("best_updates"),
+            "best_alpha_3h": d.get("best_alpha_3h"),
+            "alpha_3h": {a: s["score_3h"] for a, s in sweep.items()},
+        }
+        log.info(
+            "%s · score_3h=%s · alpha*=%s · 3h=%s",
+            fold,
+            round(float(d.get("score_3h", float("nan"))), 4),
+            d.get("best_alpha_3h"),
+            {a: round(s["score_3h"], 4) for a, s in sweep.items()},
+        )
+    if "F4" in report:
+        log.warning("F4 es diagnóstico (solapa con F3); no entra en score_mean ni en best_run")
+    return report
 
 
 def build_submission(pred: np.ndarray, test_times: np.ndarray, out: Path) -> pd.DataFrame:
@@ -87,22 +178,22 @@ def main() -> None:
     cfg.update(overrides)
     cfg = resolve_config(model_cls, cfg)
 
-    best_epochs = []
-    for path in sorted(run_dir.glob("F*/metrics.json")):
-        d = json.loads(path.read_text(encoding="utf-8"))
-        if d.get("best_epoch"):
-            best_epochs.append(int(d["best_epoch"]))
-    if "epochs" in cfg and best_epochs and "epochs" not in overrides:
-        cfg["epochs"] = int(np.median(best_epochs))
+    train, test = load_data()
+    budget, budget_info = resolve_fit_budget(run_dir, cfg, len(train), overrides, model_cls)
+    cfg.update(budget)
     if "val_frac" in cfg and "val_frac" not in overrides:
         cfg["val_frac"] = 0.0
 
     log.info("run base: %s", run_rel)
     log.info("modelo: %s · config: %s", args.model, json.dumps(cfg, sort_keys=True))
-    if best_epochs:
-        log.info("epochs tomados de los folds: %s -> %s", best_epochs, cfg.get("epochs"))
+    log.info(
+        "presupuesto de entrenamiento: %s -> %s época(s), %s paso(s)/época",
+        budget_info["source"], budget_info.get("final_epochs"), budget_info["steps_per_epoch"],
+    )
+    if "epochs_per_var" in budget:
+        log.info("épocas por variable: %s", budget["epochs_per_var"])
 
-    train, test = load_data()
+    report = finalist_report(run_dir)
     log.info("entrenando con todo train (%d horas) ...", len(train))
     model = model_cls(**cfg)
     t0 = time.time()
@@ -128,6 +219,8 @@ def main() -> None:
             "seed": cfg.get("seed"),
             "created_at": datetime.now().isoformat(timespec="seconds"),
             "fit_time_s": round(fit_s, 1),
+            "fit_budget": budget_info,
+            "finalist_report": report,
             "submission": str(out.resolve()),
             "submission_rows": int(len(sub)),
             "public_score": None,

@@ -32,13 +32,14 @@ log = logging.getLogger(__name__)
 
 
 class Net(nn.Module):
-    """CVAE local: GFS -> (mu, logvar) por celda -> anomalía WRF."""
+    """CVAE local: GFS -> (mu, logvar) por celda -> anomalía WRF (n_out canales)."""
 
-    def __init__(self, width: int = 32, latent: int = 8, use_dem: bool = True):
+    def __init__(self, width: int = 32, latent: int = 8, use_dem: bool = True, n_out: int = 4):
         super().__init__()
         self.width = int(width)
         self.latent = int(latent)
         self.use_dem = bool(use_dem)
+        self.n_out = int(n_out)
 
         self.register_buffer("grid", torch.zeros(1, 70, 35, 2))   # WRF -> GFS
         self.register_buffer("dem", torch.zeros(1, 1, 70, 35))    # DEM fino
@@ -56,7 +57,7 @@ class Net(nn.Module):
         self.dec = nn.Sequential(
             nn.Conv2d(cin, width, 3, padding=1), nn.GELU(),
             nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
-            nn.Conv2d(width, 4, 1),
+            nn.Conv2d(width, self.n_out, 1),
         )
 
     def encode(self, x: torch.Tensor, h: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -109,6 +110,7 @@ class VAE(Model):
         val_frac: float = 0.15,
         seed: int = 0,
         device: str = "auto",
+        n_out: int = 4,
     ):
         self.width = int(width)
         self.latent = int(latent)
@@ -123,6 +125,7 @@ class VAE(Model):
         self.val_frac = float(val_frac)
         self.seed = int(seed)
         self.device = str(device)
+        self.n_out = int(n_out)
         self.config = {
             "width": self.width,
             "latent": self.latent,
@@ -137,6 +140,7 @@ class VAE(Model):
             "val_frac": self.val_frac,
             "seed": self.seed,
             "device": self.device,
+            "n_out": self.n_out,
         }
 
     # ------------------------------------------------------------------ utils
@@ -150,6 +154,9 @@ class VAE(Model):
         np.random.seed(self.seed)
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(self.seed)
+
+    def _make_net(self) -> Net:
+        return Net(self.width, self.latent, self.use_dem, self.n_out)
 
     def _set_static(self, split: Split, dev: str) -> None:
         st = split.static
@@ -183,9 +190,17 @@ class VAE(Model):
         return torch.as_tensor((Y - self.clim_[h]) / self.anom_sd_, dtype=torch.float32, device=dev)
 
     @torch.no_grad()
-    def _predict(self, W: np.ndarray, h: np.ndarray) -> np.ndarray:
+    def _predict(
+        self,
+        W: np.ndarray,
+        h: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> np.ndarray:
         self.net_.eval()
         dev = self._dev()
+        clim_ = self.clim_ if clim is None else clim
+        sd_ = self.anom_sd_ if anom_sd is None else anom_sd
         out = []
         for s in range(0, len(W), 256):
             x = self._x(W[s:s + 256], dev)
@@ -199,16 +214,24 @@ class VAE(Model):
                     self.net_.decode(mu + torch.randn_like(mu) * self.sample_scale)
                     for _ in range(self.samples)
                 ]
-                a = torch.stack(draws).mean(0)  # decode ya devuelve (B,70,35,4)
+                a = torch.stack(draws).mean(0)  # decode devuelve (B,70,35,n_out)
             out.append(
-                (self.clim_[hb] + a.cpu().numpy() * self.anom_sd_).astype(np.float32)
+                (clim_[hb] + a.cpu().numpy() * sd_).astype(np.float32)
             )
         return np.concatenate(out, axis=0)
 
-    def _internal_score(self, W: np.ndarray, Y: np.ndarray, h: np.ndarray) -> float:
-        pred = self._predict(W, h)
+    def _internal_score(
+        self,
+        W: np.ndarray,
+        Y: np.ndarray,
+        h: np.ndarray,
+        clim: np.ndarray | None = None,
+        anom_sd: np.ndarray | None = None,
+    ) -> float:
+        clim_ = self.clim_ if clim is None else clim
+        pred = self._predict(W, h, clim=clim_, anom_sd=anom_sd)
         r = rmse(pred, Y)
-        rc = rmse(self.clim_[h], Y)
+        rc = rmse(clim_[h], Y)
         return float(1.0 - (r / rc).mean())
 
     # ------------------------------------------------------------------- API
@@ -224,14 +247,6 @@ class VAE(Model):
         t = split.times[idx]
         h = hour_of_day(t)
 
-        self.mu_x_ = split.X[idx].mean(axis=(0, 1, 2)).astype(np.float32)
-        self.sd_x_ = split.X[idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-        self.clim_ = climatology(Y, t)
-        self.anom_sd_ = (Y - self.clim_[h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
-
-        self.net_ = Net(self.width, self.latent, self.use_dem).to(dev)
-        self._set_static(split, dev)
-
         n = len(idx)
         if self.val_frac > 0 and n >= 30:
             n_val = max(1, int(round(n * self.val_frac)))
@@ -241,6 +256,19 @@ class VAE(Model):
             tr_pos = np.arange(n)
             va_pos = None
 
+        fit_idx = idx[tr_pos]
+        fit_y = Y[tr_pos]
+        fit_h = h[tr_pos]
+        self.mu_x_ = split.X[fit_idx].mean(axis=(0, 1, 2)).astype(np.float32)
+        self.sd_x_ = split.X[fit_idx].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        self.clim_ = climatology(fit_y, t[tr_pos])
+        self.anom_sd_ = (fit_y - self.clim_[fit_h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        val_clim = self.clim_ if va_pos is not None else None
+        val_sd = self.anom_sd_ if va_pos is not None else None
+
+        self.net_ = self._make_net().to(dev)
+        self._set_static(split, dev)
+
         opt = torch.optim.AdamW(self.net_.parameters(), lr=self.lr, weight_decay=self.weight_decay)
         steps = max(1, int(np.ceil(len(tr_pos) / self.batch_size)))
         sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=self.lr, total_steps=self.epochs * steps)
@@ -248,6 +276,7 @@ class VAE(Model):
         best = -np.inf
         best_state = None
         best_epoch = 0
+        updates = 0
         for ep in range(1, self.epochs + 1):
             self.net_.train()
             order = np.random.permutation(tr_pos)
@@ -268,10 +297,14 @@ class VAE(Model):
                 loss.backward()
                 opt.step()
                 sched.step()
+                updates += 1
                 total += float(loss.item()) * len(b)
             msg = f"epoch {ep:02d}/{self.epochs} loss={total / max(1, len(order)):.4f}"
             if va_pos is not None:
-                sc = self._internal_score(W[va_pos], Y[va_pos], h[va_pos])
+                sc = self._internal_score(
+                    W[va_pos], Y[va_pos], h[va_pos],
+                    clim=val_clim, anom_sd=val_sd,
+                )
                 msg += f" val={sc:.4f}"
                 if sc > best:
                     best = sc
@@ -284,9 +317,11 @@ class VAE(Model):
             self.net_.load_state_dict(best_state)
             self.best_internal_score_ = float(best)
             self.best_epoch_ = int(best_epoch)
+            self.best_updates_ = int(best_epoch * steps)
         else:
             self.best_internal_score_ = None
             self.best_epoch_ = int(self.epochs)
+            self.best_updates_ = int(updates)
         self.net_.eval()
 
     def predict(self, split: Split) -> np.ndarray:
@@ -310,6 +345,7 @@ class VAE(Model):
                 "anom_sd": self.anom_sd_,
                 "best_epoch": getattr(self, "best_epoch_", None),
                 "best_internal_score": getattr(self, "best_internal_score_", None),
+                "best_updates": getattr(self, "best_updates_", None),
             },
             path,
         )
@@ -326,7 +362,8 @@ class VAE(Model):
         obj.anom_sd_ = ckpt["anom_sd"]
         obj.best_epoch_ = ckpt.get("best_epoch")
         obj.best_internal_score_ = ckpt.get("best_internal_score")
-        obj.net_ = Net(obj.width, obj.latent, obj.use_dem).to(obj._dev())
+        obj.best_updates_ = ckpt.get("best_updates")
+        obj.net_ = obj._make_net().to(obj._dev())
         obj.net_.load_state_dict(ckpt["state_dict"])
         obj.net_.eval()
         return obj

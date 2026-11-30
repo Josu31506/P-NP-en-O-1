@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-11-30,2026-11-29/22.06.36,train/submission.csv,0.44784,CNN con features de relieve; epochs=20 y todo el train; score local 0.1661; mejora CNN 3 folds local pero queda a -0.00199 de CNN 0.44983
