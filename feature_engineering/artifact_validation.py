@@ -41,13 +41,24 @@ def validate_npz(path,kind,reference=None):
    if np.any((a<0)|(a>1)):raise ValueError('coverage out of range')
   for n in ('distance_to_boundary_m','distance_to_boundary_cells'):
    if np.any(raw[...,names.index(n)]<0):raise ValueError('negative distance')
+  rebuilt=(raw-d['normalization_mean'])/d['normalization_scale']
+  if not np.allclose(rebuilt,norm,rtol=2e-5,atol=2e-5):raise ValueError('boundary raw/normalized mismatch')
  if kind=='hessian':
   lo,hi=raw[...,0],raw[...,1]
   if np.any(lo>hi) or np.any((raw[...,3]<0)|(raw[...,3]>1)):raise ValueError('Hessian ranges/order invalid')
   if not np.allclose(raw[...,2],lo*hi,rtol=2e-4,atol=1e-10):raise ValueError('Hessian determinant/eigenvalues inconsistent')
-  if not np.allclose(raw[...,0]+raw[...,1],raw[...,0]+raw[...,1],rtol=0,atol=0):raise ValueError('invalid Hessian trace')
  if reference:
   if not np.array_equal(d['wrf_lats'],reference['wrf_lats']) or not np.array_equal(d['wrf_lons'],reference['wrf_lons']):raise ValueError('coordinate mismatch')
+  if kind=='hessian' and reference:
+   base_names=reference['feature_names'].astype(str).tolist()
+   if 'laplacian' not in base_names:raise ValueError('reference terrain artifact lacks laplacian')
+   lap=reference['features_raw'][...,base_names.index('laplacian')]
+   if not np.allclose(d['features_raw'][...,0]+d['features_raw'][...,1],lap,rtol=2e-4,atol=1e-10):raise ValueError('Hessian trace/laplacian inconsistent')
+ if kind=='hessian':
+  rebuilt=(raw-d['normalization_mean'])/d['normalization_scale']
+  # Anisotropy is stored with identity scaling on its natural [0,1] range.
+  rebuilt[...,3]=raw[...,3]
+  if not np.allclose(rebuilt,norm,rtol=2e-5,atol=2e-5):raise ValueError('Hessian raw/normalized mismatch')
  d['artifact_sha256']=hashlib.sha256(p.read_bytes()).hexdigest()
  d['schema_version']=1
  return d

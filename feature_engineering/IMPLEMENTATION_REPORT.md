@@ -187,7 +187,7 @@ Experimental coverage is reported as available noncentral neighbors divided by n
 
 `terrain_sensitivity.run_sensitivity()` explores thresholds .5,.75,1,1.25,1.5; slopes 2,3,5; TRI 50,100,150,200; local 3/5; regional 9/15. It reuses computed maps, reports transitions, agreement, edge/interior change and distributions. Class labels remain heuristic. Empty flat/plateau classes can result because their strict conjunction of neutral standardized TPI and low slope/TRI need not occur in aggregated terrain.
 
-`feature_sets.py` selects channels by name. Basic=1; geometry=12; morphology=13; full=32; full_landforms=41; experimental includes coverage, detrended TPI and Hessian descriptors.
+`feature_sets.py` selects channels by name. Basic=1; geometry=7; morphology=16; full=32; full_landforms=41; boundary=10; Hessian=4; experimental=14; full experimental=55; morphology experimental=30.
 
 
 ## Phase 1.1.5 — redundancy and candidate feature sets

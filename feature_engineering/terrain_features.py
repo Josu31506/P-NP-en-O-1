@@ -201,19 +201,3 @@ def compute_terrain_features(dem, lats, lons, config=TerrainConfig()):
     if not all(np.isfinite(a).all() for a in maps.values()):
         raise ValueError('Características no finitas; revise escala y coordenadas')
     return maps, specs
-
-
-def experimental_features(dem, lats, lons, windows=(3,15), earth_radius_m=6_371_008.8):
-    """Coverage, detrended TPI y Hessiana local (aprox.; no son curvaturas exactas)."""
-    from .terrain_features import neighborhood_statistics, detrended_tpi, distance_to_boundary
-    from .config import TerrainConfig
-    h,lat,lon=validate_grid(dem,lats,lons)
-    hx,hy,hxx,hyy,hxy=spatial_derivatives(h,lat,lon,TerrainConfig( windows=(3,5,9,15),local_window=3,regional_window=15,earth_radius_m=earth_radius_m))
-    tr=hxx+hyy; disc=np.sqrt(np.maximum((hxx-hyy)**2+4*hxy*hxy,0))
-    lo=(tr-disc)/2; hi=(tr+disc)/2
-    anis=np.abs(hi-lo)/(np.abs(hi)+np.abs(lo)+1e-12)
-    out={'distance_to_boundary':distance_to_boundary(h.shape), 'hessian_eigen_min':lo,'hessian_eigen_max':hi,'hessian_determinant':hxx*hyy-hxy*hxy,'hessian_anisotropy':anis}
-    for w in windows:
-        out[f'neighborhood_coverage_{w}']=neighborhood_statistics(h,w)['coverage']
-        out[f'detrended_tpi_{w}']=detrended_tpi(h,lat,lon,w,earth_radius_m)
-    return out

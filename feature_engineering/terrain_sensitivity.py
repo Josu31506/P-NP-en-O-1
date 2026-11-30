@@ -45,21 +45,21 @@ def run_sensitivity(static_path='data/static.npz',output_dir='feature_engineerin
  out=Path(output_dir);out.mkdir(parents=True,exist_ok=True);(out/'maps').mkdir(exist_ok=True)
  rows.to_csv(out/'sensitivity_results.csv',index=False);dist.to_csv(out/'class_distributions.csv',index=False)
  np.savez_compressed(out/'transition_matrices.npz',**{k:v for k,v in mats.items()});np.savez_compressed(out/'spatial_stability.npz',**{f'{v}_{k}':a for v,d in stabs.items() for k,a in d.items()})
- # OAT parameter summaries and factorial transition counts.
+ # Marginal parameter summaries average over all remaining factorial settings.
  baseline=rows.query("variant=='conventional' and tpi_threshold==1 and slope_flat_degrees==2 and tri_flat_m==50 and local_window==3 and regional_window==15").iloc[0]
- oat=[]
+ marginal=[]
  for param,values in [('tpi_threshold',THRESHOLDS),('slope_flat_degrees',SLOPES),('tri_flat_m',TRIS),('local_window',LOCALS),('regional_window',REGIONALS)]:
   for value in values:
    hit=rows[(rows.variant=='conventional')&(rows[param]==value)]
-   oat.append(dict(parameter=param,value=value,mean_change_pct=float(hit.changed_pct.mean()),mean_agreement_pct=float(hit.agreement_original_pct.mean()),factorial_context='averaged over remaining factors; descriptive association'))
- pd.DataFrame(oat).to_csv(out/'parameter_sensitivity.csv',index=False)
+   marginal.append(dict(parameter=param,value=value,mean_change_pct=float(hit.changed_pct.mean()),mean_agreement_pct=float(hit.agreement_original_pct.mean()),factorial_context='marginal mean over remaining factorial settings; descriptive association'))
+ pd.DataFrame(marginal).to_csv(out/'parameter_sensitivity.csv',index=False)
  import matplotlib;matplotlib.use('Agg')
  import matplotlib.pyplot as plt
  for v,d in stabs.items():
   for k in ('modal_frequency','entropy','unique_categories','baseline_agreement'):
    fig,ax=plt.subplots(figsize=(7,8));im=ax.imshow(d[k],origin='lower');ax.set_title(f'{v}: {k}');fig.colorbar(im,ax=ax);fig.savefig(out/'maps'/f'{v}_{k}.png',dpi=120);plt.close(fig)
  for param in ('tpi_threshold','slope_flat_degrees','tri_flat_m','local_window','regional_window'):
-  g=pd.DataFrame(oat).query('parameter==@param');fig,ax=plt.subplots();ax.plot(g.value,g.mean_change_pct,marker='o');ax.set(xlabel=param,ylabel='Cambio medio vs baseline (%)');fig.savefig(out/'maps'/f'oat_{param}.png');plt.close(fig)
+  g=pd.DataFrame(marginal).query('parameter==@param');fig,ax=plt.subplots();ax.plot(g.value,g.mean_change_pct,marker='o');ax.set(xlabel=param,ylabel='Cambio medio vs baseline (%)');fig.savefig(out/'maps'/f'marginal_{param}.png');plt.close(fig)
  meta={'configurations_per_variant':240,'total':480,'edge_definition':'fixed mask coverage_15 < 1','stability':'per-cell modal frequency across parameter configurations; ties lowest class ID; entropy natural log nats; not calibrated confidence','baseline':'conventional, threshold=1, slope=2, TRI=50, local=3, regional=15','dimensions':{'transition_per_config':[9,9],'maps':[70,35]},'class_rules':'Original deterministic classifier unchanged; detrended substitutes only selected local/regional TPI before classifier standardization.'}
  (out/'sensitivity_metadata.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
  (out/'sensitivity_report.md').write_text('# Terrain sensitivity report\n\n480 configurations processed. Metrics are descriptive, not predictive. Edge mask is fixed from coverage_15 < 1. Modal ties resolve to the lowest class ID. Frequencies are not calibrated probabilities. Inspect CSV/NPZ and maps for class transitions and edge/interior comparisons. Missing flat/plateau classes follow the baseline conjunction of neutral standardized TPI plus both low-slope and low-TRI tests; aggregated DEM and domain standardization can make this intersection empty. Factorial averages are associations, not causal effects. No meteorological optimum is selected.\n',encoding='utf-8')
