@@ -4,20 +4,16 @@ This experiment adds `cnn_terrain` beside Fabricio's unchanged `cnn` model. The 
 
 ## Local run
 
-Use the repository environment and all four competition files under `data/`:
+From the repository root, use the repository environment and all four competition files under `data/`:
 
 ```powershell
-..\.venv\Scripts\python.exe -m pytest train\tests feature_engineering\tests -q
-..\.venv\Scripts\python.exe -m train.run_terrain_experiment --mode smoke --terrain-set terrain_morphology
+.\.venv\Scripts\python.exe -m pytest train\tests feature_engineering\tests -q
+.\.venv\Scripts\python.exe -m train.run_terrain_experiment --mode smoke --terrain-set terrain_morphology
 ```
 
-The short command above is a technical smoke check only; metrics go to ignored `train/outputs/cnn_terrain/` and do not alter Fabricio's run history. The prescribed first comparison is `..\.venv\Scripts\python.exe -m train.run_terrain_experiment --mode compare --terrain-set terrain_morphology`, which runs the original `cnn` and `cnn_terrain` on F4 with width 64, 25 epochs, batch size 32, learning rate 0.002, weight decay 0.0001, validation fraction 0.15 and seed 0. F4 is diagnostic and overlaps F3; compare it only within that protocol. Run F1/F2/F3 separately for the primary temporal comparison. The original CNN computes weather normalization and climatology before its internal chronological 15% split; the terrain model deliberately retains the same historical behavior.
+The short command above is a technical smoke check only; metrics go to ignored `train/outputs/cnn_terrain/` and do not alter Fabricio's run history. The prescribed first comparison is `.\.venv\Scripts\python.exe -m train.run_terrain_experiment --mode compare --terrain-set terrain_morphology`, which runs the original `cnn` and `cnn_terrain` on F4 with width 64, 25 epochs, batch size 32, learning rate 0.002, weight decay 0.0001, validation fraction 0.15 and seed 0. F4 is diagnostic and overlaps F3; compare it only within that protocol. Run F1/F2/F3 separately for the primary temporal comparison. The original CNN computes weather normalization and climatology before its internal chronological 15% split; the terrain model deliberately retains the same historical behavior.
 
-To produce a local terrain submission after a selected fold run, use:
-
-```powershell
-..\.venv\Scripts\python.exe -m train.run_test --model cnn_terrain --run YYYY-MM-DD\HH.MM.SS --set terrain_set=terrain_morphology --set val_frac=0.0 --no-publish --out train\outputs\cnn_terrain\submission.csv
-```
+To generate a full local submission without editing experiment history, open the notebook in Jupyter launched from the repository root and use its default configuration. It trains with all of `train.npz`, then writes the CSV and private run records into ignored `train/outputs/cnn_terrain/`.
 
 Generated outputs, metrics, submissions and checkpoints are private and ignored by Git.
 
