@@ -95,10 +95,62 @@ def neighborhood_statistics(dem, window):
     tri2 = (squares - z*z) / n - 2*z*neighbor_mean + z*z
     low = minimum_filter(h, size=window, mode='constant', cval=np.inf)
     high = maximum_filter(h, size=window, mode='constant', cval=-np.inf)
+    coverage = n / (window * window - 1)
     return {'mean': mean + h.mean(), 'min': low, 'max': high,
             'std': np.sqrt(np.maximum(squares / count - mean*mean, 0)),
             'range': high-low, 'tpi': z-neighbor_mean,
-            'tri': np.sqrt(np.maximum(tri2, 0))}
+            'tri': np.sqrt(np.maximum(tri2, 0)), 'coverage': coverage}
+
+
+def distance_to_boundary(shape, spacing_m=(3000.0, 3000.0)):
+    """Distancia desde cada centro de celda al borde exterior más próximo, metros."""
+    ny, nx = shape
+    dy, dx = spacing_m
+    return np.minimum(np.minimum(np.arange(ny)[:, None] * dy, (ny-1-np.arange(ny))[:, None] * dy),
+                      np.minimum(np.arange(nx)[None, :] * dx, (nx-1-np.arange(nx))[None, :] * dx))
+
+
+def detrended_tpi(dem, lats, lons, window, earth_radius_m=6_371_008.8):
+    """Residual central sobre plano LS local, usando sólo vecinos observados.
+
+    Coordenadas locales métricas centradas en cada celda. Se escalan por la
+    separación mediana para mejorar condición sin alterar el plano ajustado.
+    Ventanas disponibles en bordes se recortan, sin padding ni extrapolación.
+    """
+    h, lat, lon = validate_grid(dem, lats, lons)
+    if not isinstance(window, int) or window < 3 or window % 2 != 1:
+        raise ValueError('window debe ser impar >= 3')
+    if not np.isfinite(earth_radius_m) or earth_radius_m <= 0:
+        raise ValueError('earth_radius_m debe ser positivo y finito')
+    phi, lam = np.deg2rad(lat), np.deg2rad(lon)
+    radius = window // 2
+    out = np.empty_like(h, dtype=np.float64)
+    for i in range(h.shape[0]):
+        for j in range(h.shape[1]):
+            i0, i1 = max(0, i-radius), min(h.shape[0], i+radius+1)
+            j0, j1 = max(0, j-radius), min(h.shape[1], j+radius+1)
+            rr, cc = np.mgrid[i0:i1, j0:j1]
+            neighbor = (rr != i) | (cc != j)
+            # Coordenadas locales equirectangulares, centradas en celda objetivo.
+            x = earth_radius_m * np.cos(phi.mean()) * (lam[cc[neighbor]] - lam[j])
+            y = earth_radius_m * (phi[rr[neighbor]] - phi[i])
+            z = h[rr[neighbor], cc[neighbor]]
+            if x.ndim != 1 or y.ndim != 1 or z.ndim != 1 or not (x.size == y.size == z.size):
+                raise ValueError(f'Vectores LS inválidos en ({i},{j}): {x.shape}, {y.shape}, {z.shape}')
+            scale = max(float(np.median(np.abs(np.diff(earth_radius_m*lam)))),
+                        float(np.median(np.abs(np.diff(earth_radius_m*phi)))), 1.0)
+            A = np.column_stack([np.ones(z.size), x/scale, y/scale])
+            if A.shape != (z.size, 3) or z.shape != (z.size,):
+                raise ValueError(f'Matriz LS inválida: A={A.shape}, z={z.shape}')
+            if not np.isfinite(A).all() or not np.isfinite(z).all():
+                raise ValueError(f'Valores no finitos en el ajuste local ({i},{j})')
+            if np.linalg.matrix_rank(A) < 3 or np.linalg.cond(A) > 1e12:
+                raise ValueError(f'Matriz LS mal condicionada en ({i},{j}), ventana={window}')
+            coefficients, residuals, rank, singular_values = np.linalg.lstsq(A, z, rcond=None)
+            if rank != 3 or coefficients.shape != (3,) or not np.isfinite(coefficients).all():
+                raise ValueError(f'Ajuste LS inválido en ({i},{j}): rango={rank}')
+            out[i,j] = h[i,j] - coefficients[0]
+    return out
 
 
 def compute_terrain_features(dem, lats, lons, config=TerrainConfig()):
@@ -149,3 +201,19 @@ def compute_terrain_features(dem, lats, lons, config=TerrainConfig()):
     if not all(np.isfinite(a).all() for a in maps.values()):
         raise ValueError('Características no finitas; revise escala y coordenadas')
     return maps, specs
+
+
+def experimental_features(dem, lats, lons, windows=(3,15), earth_radius_m=6_371_008.8):
+    """Coverage, detrended TPI y Hessiana local (aprox.; no son curvaturas exactas)."""
+    from .terrain_features import neighborhood_statistics, detrended_tpi, distance_to_boundary
+    from .config import TerrainConfig
+    h,lat,lon=validate_grid(dem,lats,lons)
+    hx,hy,hxx,hyy,hxy=spatial_derivatives(h,lat,lon,TerrainConfig( windows=(3,5,9,15),local_window=3,regional_window=15,earth_radius_m=earth_radius_m))
+    tr=hxx+hyy; disc=np.sqrt(np.maximum((hxx-hyy)**2+4*hxy*hxy,0))
+    lo=(tr-disc)/2; hi=(tr+disc)/2
+    anis=np.abs(hi-lo)/(np.abs(hi)+np.abs(lo)+1e-12)
+    out={'distance_to_boundary':distance_to_boundary(h.shape), 'hessian_eigen_min':lo,'hessian_eigen_max':hi,'hessian_determinant':hxx*hyy-hxy*hxy,'hessian_anisotropy':anis}
+    for w in windows:
+        out[f'neighborhood_coverage_{w}']=neighborhood_statistics(h,w)['coverage']
+        out[f'detrended_tpi_{w}']=detrended_tpi(h,lat,lon,w,earth_radius_m)
+    return out

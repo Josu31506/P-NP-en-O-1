@@ -207,3 +207,66 @@ excluir elevation para no duplicarlo. Ajustar canales sólo en esa fase futura.
 Para árboles: reshape a (2450,C), unir por fila/columna, conservar temporalidad
 en la validación. No materializar 2935 copias del DEM. Evaluar ablaciones de
 continuas y one-hot y conservar la normalización junto con futuros pesos.
+
+## Phase 1.1: boundary and diagnostic tools
+
+Experimental coverage is reported as available noncentral neighbors divided by nominal noncentral window cells. `distance_to_boundary` is center-to-center distance in nominal 3 km cells. `detrended_tpi` fits a local least-squares plane in spherical metric x/y coordinates using only observed DEM neighbors; experimental Hessian eigenvalues, determinant, and anisotropy are approximate second derivatives (m^-1 and m^-2), not exact principal curvatures. Original 33-channel output remains unchanged.
+
+`terrain_sensitivity.run_sensitivity()` explores thresholds .5,.75,1,1.25,1.5; slopes 2,3,5; TRI 50,100,150,200; local 3/5; regional 9/15. It reuses computed maps, reports transitions, agreement, edge/interior change and distributions. Class labels remain heuristic. Empty flat/plateau classes can result because their strict conjunction of neutral standardized TPI and low slope/TRI need not occur in aggregated terrain.
+
+`feature_sets.py` selects channels by name. Basic=1; geometry=12; morphology=13; full=32; full_landforms=41; experimental includes coverage, detrended TPI and Hessian descriptors.
+
+
+## Phase 1.1.5 — redundancy and candidate feature sets
+
+`redundancy_analysis.py` validates spatial shapes, coordinate identity, finiteness, unique names and raw/normalized consistency before analyzing the saved terrain, boundary and Hessian bundles. Outputs are private in `outputs/redundancy/`. Pearson and Spearman matrices cover continuous raw channels, excluding circular aspect angle and masks. Constant channels are omitted from correlations but retained in the inventory. Hierarchical clustering uses average linkage with distance `1-|Pearson r|`; cut distance 0.10 identifies candidate groups only. No features are automatically removed.
+
+`feature_sets.py` selects by channel name and supports HWC or CHW. Candidate sizes: basic 1, geometry 7, morphology 16, full 32, full+landforms 41, boundary 10, Hessian 4, experimental 14, full experimental 55, morphology experimental 30. These are candidates for later supervised ablations, not proven optima.
+
+Known exact/reconstructible relations include slope=atan(gradient magnitude), Laplacian=Hessian diagonal sum, Hessian determinant=product of eigenvalues, trace=eigenvalue sum, one-hot sum=1, and spatially deterministic coverage/boundary distance. Aspect sine/cosine are nonlinear encodings of gradients. Correlations among local means, elevation, spread statistics and TPI describe statistical overlap; they do not prove interchangeability.
+
+
+## Phase 1.1 final: artifact contract and workflow
+
+The module remains independent of the meteorological starter. `terrain_features.py` computes the 33-channel HWC base tensor; `boundary_features.py` creates a separate 10-channel experiment; `hessian_features.py` creates a separate four-channel experiment; the original nine-class rules remain in `landform_classifier.py`. `terrain_sensitivity.py` evaluates 480 parameter/TPI combinations. `redundancy_analysis.py` reports descriptive correlation and hierarchical groups without deleting channels. `feature_sets.py` selects channels by name. `artifact_validation.py` validates saved bundles and local provenance.
+
+### Outputs and provenance
+
+All generated NPZ/CSV/JSON/PNG files and fingerprints belong in `feature_engineering/outputs/`, which is ignored by Git. The terrain NPZ contract is `features_raw` and `features_normalized` `(70,35,33)` float32, class IDs `(70,35)`, one-hot `(70,35,9)`, ordered Unicode channel names, WRF coordinates, normalization means/scales/methods. Boundary and Hessian tensors are separate `(70,35,10)` and `(70,35,4)` float32 contracts. Sensitivity stores 480 configurations, class distributions, transitions `(9,9)` and per-cell stability maps.
+
+`artifact_manifest.json` is local and records schema and algorithm versions, source/configuration hashes, artifact hashes and schemas, generator module hashes, dependencies and Python/NumPy/SciPy/Pandas identities. `validate_manifest` distinguishes structural-only validation when a manifest is absent from full provenance validation. Rebuild the manifest after any source, configuration, algorithm or artifact change. Hashes and manifest must never be committed.
+
+### Regeneration from the repository root (PowerShell)
+
+```powershell
+.\.venv\Scripts\python.exe -m feature_engineering.build_features --static data/static.npz --output-dir feature_engineering/outputs --plots
+.\.venv\Scripts\python.exe -m feature_engineering.boundary_features
+.\.venv\Scripts\python.exe -m feature_engineering.hessian_features
+.\.venv\Scripts\python.exe -m feature_engineering.terrain_sensitivity
+.\.venv\Scripts\python.exe -m feature_engineering.redundancy_analysis
+.\.venv\Scripts\python.exe -m pytest feature_engineering/tests -q --tb=short
+```
+
+Then create a local provenance manifest from Python with `build_manifest('feature_engineering/outputs','data/static.npz')` and validate it using `validate_manifest('feature_engineering/outputs/artifact_manifest.json')`. Reproducibility audit runs should use a fresh subdirectory and compare arrays before replacing any existing result. Numerical array equality is distinct from byte equality of compressed NPZ containers.
+
+### Integration candidate
+
+```python
+import numpy as np
+import torch
+from feature_engineering.redundancy_analysis import load_bundle
+from feature_engineering.feature_sets import select_bundle
+bundle = load_bundle()
+hwc, names = select_bundle(bundle, 'terrain_full_landforms', normalized=True)
+chw = torch.from_numpy(np.ascontiguousarray(hwc.transpose(2, 0, 1)))
+class StaticTerrain(torch.nn.Module):
+    def __init__(self, tensor):
+        super().__init__()
+        self.register_buffer('terrain', tensor)
+    def forward(self, encoder_map):
+        return torch.cat([encoder_map, self.terrain.unsqueeze(0).expand(encoder_map.shape[0], -1, -1, -1)], dim=1)
+```
+
+The example is an interface sketch only. Choose normalization and channels inside each future temporal training split to avoid leakage, and avoid duplicating the starter DEM if elevation is already present. PyTorch is not imported by the terrain package itself. `terrain_landform_soft` remains deferred: the stored modal class/frequency maps do not preserve all per-class assignment frequencies needed to reconstruct a nine-channel soft representation. No meteorological score improvement has been demonstrated.
+
+The complete technical inventory, equations, thresholds, boundary behavior, Hessian interpretation, sensitivity and redundancy methods, validation, tests and scientific limitations are described in `IMPLEMENTATION_REPORT.md`.

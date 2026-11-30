@@ -180,3 +180,53 @@ The expected input is `data/static.npz`. Default outputs are ignored in
 `feature_engineering/outputs/`. Installation and configurable CLI examples are
 in [README.md](README.md). The dataset must be obtained through the official
 competition distribution and must not be committed or redistributed.
+
+## Phase 1.1: boundary and diagnostic tools
+
+Experimental coverage is reported as available noncentral neighbors divided by nominal noncentral window cells. `distance_to_boundary` is center-to-center distance in nominal 3 km cells. `detrended_tpi` fits a local least-squares plane in spherical metric x/y coordinates using only observed DEM neighbors; experimental Hessian eigenvalues, determinant, and anisotropy are approximate second derivatives (m^-1 and m^-2), not exact principal curvatures. Original 33-channel output remains unchanged.
+
+`terrain_sensitivity.run_sensitivity()` explores thresholds .5,.75,1,1.25,1.5; slopes 2,3,5; TRI 50,100,150,200; local 3/5; regional 9/15. It reuses computed maps, reports transitions, agreement, edge/interior change and distributions. Class labels remain heuristic. Empty flat/plateau classes can result because their strict conjunction of neutral standardized TPI and low slope/TRI need not occur in aggregated terrain.
+
+`feature_sets.py` selects channels by name. Basic=1; geometry=12; morphology=13; full=32; full_landforms=41; experimental includes coverage, detrended TPI and Hessian descriptors.
+
+
+## Phase 1.1.5 — redundancy and candidate feature sets
+
+`redundancy_analysis.py` validates spatial shapes, coordinate identity, finiteness, unique names and raw/normalized consistency before analyzing the saved terrain, boundary and Hessian bundles. Outputs are private in `outputs/redundancy/`. Pearson and Spearman matrices cover continuous raw channels, excluding circular aspect angle and masks. Constant channels are omitted from correlations but retained in the inventory. Hierarchical clustering uses average linkage with distance `1-|Pearson r|`; cut distance 0.10 identifies candidate groups only. No features are automatically removed.
+
+`feature_sets.py` selects by channel name and supports HWC or CHW. Candidate sizes: basic 1, geometry 7, morphology 16, full 32, full+landforms 41, boundary 10, Hessian 4, experimental 14, full experimental 55, morphology experimental 30. These are candidates for later supervised ablations, not proven optima.
+
+Known exact/reconstructible relations include slope=atan(gradient magnitude), Laplacian=Hessian diagonal sum, Hessian determinant=product of eigenvalues, trace=eigenvalue sum, one-hot sum=1, and spatially deterministic coverage/boundary distance. Aspect sine/cosine are nonlinear encodings of gradients. Correlations among local means, elevation, spread statistics and TPI describe statistical overlap; they do not prove interchangeability.
+
+
+## Final phase 1.1 audit and reproducibility
+
+The final module contains the base feature pipeline, explainable nine-class classifier, separate boundary and Hessian experiments, sensitivity analysis, redundancy analysis, named feature-set selection, artifact/provenance validation, visualizations and an output-free EDA notebook. No meteorological model was trained and no model architecture was modified.
+
+### Channels and units
+
+The original 33 HWC channels, each `(70,35)`, are: `elevation` (m); `dh_dx`, `dh_dy`, `gradient_magnitude` (m/m); `slope_degrees` (degrees); `aspect_degrees` (degrees, diagnostic), `aspect_sin`, `aspect_cos` (unitless), `aspect_flat_mask` (boolean encoded float); `d2h_dx2`, `d2h_dy2`, `d2h_dxdy`, `laplacian` (m^-1); scales 3, 5, 9 and 15 each include `tpi`, `tri`, `std`, `range` (m); local scale 3 also includes `mean_3`, `min_3`, `max_3` (m), and regional scale 15 includes `mean_15` (m). Raw and normalized stacks remain separate `(70,35,33)` float32 arrays.
+
+The independent boundary bundle contains distance in grid steps and meters, four coverage fractions, and four detrended TPI residuals in meters. The Hessian bundle contains ordered approximate eigenvalues (m^-1), determinant (m^-2), and anisotropy (unitless, [0,1]). They do not change the base 33 channels.
+
+Coordinates retain row 0 south and column 0 west. Metric derivatives use a spherical local approximation with longitude distance scaled by cosine latitude. Neighborhoods clip to observed cells; coverage excludes the center. Detrended TPI fits a centered local plane using available noncentral cells only and is an experimental alternative, not a proven predictor. Hessian eigenvalues describe an approximate elevation-field Hessian, not exact principal curvatures of a 3D surface.
+
+### Classification and diagnostics
+
+The mutually exclusive IDs 0–8 are flat terrain, valley floor, local depression, lower slope, middle slope, upper slope, ridge, summit and plateau. Rules use standardized local/regional TPI, slope, local TRI and Laplacian with defaults `tpi_threshold=1`, `slope_flat_degrees=2`, `tri_flat_m=50`, local window 3 and regional window 15. Thresholds are configurable heuristics, not scientifically calibrated labels. Flat/plateau classes may be absent because their neutral-TPI and simultaneous low-slope/low-TRI conditions can have an empty intersection on an aggregated DEM. No class is forced.
+
+Sensitivity evaluates 240 settings for each of conventional and detrended TPI. Its modal stability, entropy and agreement are descriptive, not probabilities. Redundancy analysis reports Pearson/Spearman and average-linkage clustering with distance `1-|r|`; a high correlation does not establish that a channel should be removed. The ten named candidates have dimensions: basic 1, geometry 7, morphology 16, full 32, full+landforms 41, boundary 10, Hessian 4, experimental 14, full experimental 55, morphology experimental 30. These are candidates for later supervised temporal ablations, not optimal selections.
+
+### Persistence and provenance
+
+NPZ files use `allow_pickle=False`. Validators check required keys, fixed channel order, shape/type, finiteness, coordinate alignment and orientation, normalization parameters/reconstruction, class/one-hot consistency and applicable physical ranges. A local schema-versioned manifest records SHA-256 of static input, deterministic configuration hash, artifact hashes and schemas, dependencies, generator-module hashes and library identities. A missing manifest is structural-only validation and cannot establish provenance. Regenerate it after input, config, algorithm or artifact changes. Keep manifest and all fingerprints under ignored `outputs/`. The optional `terrain_landform_soft` representation is deferred because the persisted sensitivity artifacts do not retain full per-cell frequencies for all nine classes.
+
+### Reproducibility evidence
+
+Independent pipelines regenerated the three feature bundles and all 480 sensitivity configurations under `outputs/reproducibility/`, without replacing the originals. The compared terrain, boundary and Hessian NPZ arrays matched exactly, with maximum absolute difference 0 across 24 array entries/keys. Classes, one-hot, names/order, dtypes and coordinates matched exactly. Sensitivity results, class distributions and parameter summaries compared equal; transition matrices and stability arrays matched exactly. All ten feature-set values and names matched exactly. The independent manifest validated as full provenance. Temporary-copy checks rejected altered source, configuration, artifact and incompatible schema; an absent manifest reported structural-only. NPZ compressed bytes were not treated as a numerical equivalence criterion.
+
+### Tests and limitations
+
+Final test command: `.\.venv\Scripts\python.exe -m pytest feature_engineering/tests -q --tb=short`. Result: 66 passed. `git diff --check` passed. CPU only; the PyTorch smoke test is synthetic and confirms a static buffer can concatenate with an encoder-shaped tensor and pass a small convolution. It is not training or validation of the meteorological model.
+
+The approximately 3 km DEM omits subgrid terrain. Spherical rectilinear distances and finite differences approximate native WRF geometry. Boundary windows are incomplete, and detrending does not guarantee zero residual on every physical surface. Hessian descriptors are sensitive to grid spacing and discretization. Correlation and class sensitivity are descriptive; no independent geographic labels or meteorological ablation scores were evaluated. No improvement in meteorological accuracy is claimed.
