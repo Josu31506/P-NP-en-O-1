@@ -31,6 +31,19 @@ To sync the notebook's embedded Python source after a code change:
 
 The generator reads the repository's actual modules as UTF-8 and rebuilds the notebook's bundled source cell, preventing hand-maintained duplicate implementations.
 
+## Advanced architectures
+
+The standalone ResNet Terrain and Terrain-Aware Transformer notebooks are
+generated from source after the local HPO search:
+
+- [`resnet_terrain_kaggle.ipynb`](resnet_terrain_kaggle.ipynb)
+- [`terrain_transformer_kaggle.ipynb`](terrain_transformer_kaggle.ipynb)
+- Generator: [`generate_advanced_terrain_kaggle.py`](generate_advanced_terrain_kaggle.py)
+
+They embed the required Python modules, use only the official competition
+files attached as Kaggle input, do not clone the repository or access the
+network, and write private artifacts under `/kaggle/working/`.
+
 ## Feature sets
 
 | Set | Channels | Decoder input at width 64 |
