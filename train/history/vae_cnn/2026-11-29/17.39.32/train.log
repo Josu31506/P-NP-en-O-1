@@ -1,0 +1,120 @@
+2026-11-29 17:39:32 INFO  run=2026-11-29/17.39.32 model=vae seed=0
+2026-11-29 17:39:32 INFO  config={"batch_size": 32, "beta": 0.001, "device": "auto", "epochs": 25, "latent": 32, "lr": 0.002, "sample_scale": 0.25, "samples": 1, "seed": 0, "vae_epochs": 12, "val_frac": 0.15, "weight_decay": 0.0001, "width": 32}
+2026-11-29 17:39:32 INFO  folds=['F1', 'F2', 'F3'] git=debaf72
+2026-11-29 17:39:32 INFO  F1 train=903 val=617 train=2024021800..2024033121 val=2024040100..2024043023
+2026-11-29 17:39:34 INFO  vae  epoch 01/12 loss=1.0204 0.5s
+2026-11-29 17:39:34 INFO  vae  epoch 02/12 loss=0.8906 0.5s
+2026-11-29 17:39:35 INFO  vae  epoch 03/12 loss=0.7047 0.5s
+2026-11-29 17:39:35 INFO  vae  epoch 04/12 loss=0.5682 0.5s
+2026-11-29 17:39:36 INFO  vae  epoch 05/12 loss=0.5183 0.5s
+2026-11-29 17:39:36 INFO  vae  epoch 06/12 loss=0.4729 0.5s
+2026-11-29 17:39:37 INFO  vae  epoch 07/12 loss=0.4464 0.5s
+2026-11-29 17:39:37 INFO  vae  epoch 08/12 loss=0.4303 0.5s
+2026-11-29 17:39:37 INFO  vae  epoch 09/12 loss=0.4164 0.5s
+2026-11-29 17:39:38 INFO  vae  epoch 10/12 loss=0.4096 0.5s
+2026-11-29 17:39:38 INFO  vae  epoch 11/12 loss=0.4055 0.5s
+2026-11-29 17:39:39 INFO  vae  epoch 12/12 loss=0.4042 0.4s
+2026-11-29 17:39:39 INFO  pred epoch 01/25 loss=1.0196 val=-0.0136 0.1s
+2026-11-29 17:39:39 INFO  pred epoch 02/25 loss=0.9993 val=-0.0124 0.1s
+2026-11-29 17:39:39 INFO  pred epoch 03/25 loss=0.9122 val=0.0457 0.1s
+2026-11-29 17:39:39 INFO  pred epoch 04/25 loss=0.7620 val=0.0708 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 05/25 loss=0.6827 val=0.0731 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 06/25 loss=0.6140 val=0.1056 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 07/25 loss=0.5659 val=0.0952 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 08/25 loss=0.5323 val=0.0923 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 09/25 loss=0.5115 val=0.1050 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 10/25 loss=0.4783 val=0.1241 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 11/25 loss=0.4608 val=0.1113 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 12/25 loss=0.4478 val=0.1266 0.1s
+2026-11-29 17:39:40 INFO  pred epoch 13/25 loss=0.4354 val=0.1187 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 14/25 loss=0.4203 val=0.1305 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 15/25 loss=0.4090 val=0.1388 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 16/25 loss=0.4013 val=0.1301 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 17/25 loss=0.3944 val=0.1313 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 18/25 loss=0.3883 val=0.1317 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 19/25 loss=0.3832 val=0.1286 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 20/25 loss=0.3794 val=0.1312 0.1s
+2026-11-29 17:39:41 INFO  pred epoch 21/25 loss=0.3748 val=0.1340 0.1s
+2026-11-29 17:39:42 INFO  pred epoch 22/25 loss=0.3722 val=0.1352 0.1s
+2026-11-29 17:39:42 INFO  pred epoch 23/25 loss=0.3698 val=0.1333 0.1s
+2026-11-29 17:39:42 INFO  pred epoch 24/25 loss=0.3689 val=0.1332 0.1s
+2026-11-29 17:39:42 INFO  pred epoch 25/25 loss=0.3686 val=0.1332 0.1s
+2026-11-29 17:39:42 INFO  F1 done score=0.0754 score_3h=0.0772 ratio={'RH': 0.938, 'T': 0.923, 'U': 0.865, 'V': 0.973} fit=9.6s
+2026-11-29 17:39:42 INFO  F2 train=1520 val=719 train=2024021800..2024043023 val=2024050100..2024053023
+2026-11-29 17:39:43 INFO  vae  epoch 01/12 loss=1.0676 0.8s
+2026-11-29 17:39:44 INFO  vae  epoch 02/12 loss=0.8944 0.8s
+2026-11-29 17:39:45 INFO  vae  epoch 03/12 loss=0.6682 0.8s
+2026-11-29 17:39:46 INFO  vae  epoch 04/12 loss=0.6046 0.8s
+2026-11-29 17:39:47 INFO  vae  epoch 05/12 loss=0.5225 0.8s
+2026-11-29 17:39:47 INFO  vae  epoch 06/12 loss=0.4865 0.8s
+2026-11-29 17:39:48 INFO  vae  epoch 07/12 loss=0.4663 0.8s
+2026-11-29 17:39:49 INFO  vae  epoch 08/12 loss=0.4493 0.8s
+2026-11-29 17:39:50 INFO  vae  epoch 09/12 loss=0.4366 0.8s
+2026-11-29 17:39:51 INFO  vae  epoch 10/12 loss=0.4292 0.8s
+2026-11-29 17:39:51 INFO  vae  epoch 11/12 loss=0.4251 0.8s
+2026-11-29 17:39:52 INFO  vae  epoch 12/12 loss=0.4237 0.9s
+2026-11-29 17:39:53 INFO  pred epoch 01/25 loss=1.0336 val=-0.0266 0.3s
+2026-11-29 17:39:53 INFO  pred epoch 02/25 loss=1.0071 val=-0.0168 0.2s
+2026-11-29 17:39:53 INFO  pred epoch 03/25 loss=0.8957 val=-0.0074 0.2s
+2026-11-29 17:39:53 INFO  pred epoch 04/25 loss=0.8300 val=0.0056 0.2s
+2026-11-29 17:39:53 INFO  pred epoch 05/25 loss=0.7818 val=-0.0050 0.2s
+2026-11-29 17:39:54 INFO  pred epoch 06/25 loss=0.7266 val=0.0116 0.2s
+2026-11-29 17:39:54 INFO  pred epoch 07/25 loss=0.6796 val=0.0340 0.2s
+2026-11-29 17:39:54 INFO  pred epoch 08/25 loss=0.6490 val=0.0475 0.2s
+2026-11-29 17:39:54 INFO  pred epoch 09/25 loss=0.6206 val=0.0363 0.2s
+2026-11-29 17:39:55 INFO  pred epoch 10/25 loss=0.5937 val=0.0614 0.2s
+2026-11-29 17:39:55 INFO  pred epoch 11/25 loss=0.5769 val=0.0646 0.2s
+2026-11-29 17:39:55 INFO  pred epoch 12/25 loss=0.5582 val=0.0541 0.2s
+2026-11-29 17:39:55 INFO  pred epoch 13/25 loss=0.5393 val=0.0614 0.2s
+2026-11-29 17:39:55 INFO  pred epoch 14/25 loss=0.5276 val=0.0560 0.2s
+2026-11-29 17:39:56 INFO  pred epoch 15/25 loss=0.5145 val=0.0712 0.2s
+2026-11-29 17:39:56 INFO  pred epoch 16/25 loss=0.5030 val=0.0742 0.2s
+2026-11-29 17:39:56 INFO  pred epoch 17/25 loss=0.4993 val=0.0746 0.2s
+2026-11-29 17:39:56 INFO  pred epoch 18/25 loss=0.4898 val=0.0678 0.2s
+2026-11-29 17:39:56 INFO  pred epoch 19/25 loss=0.4816 val=0.0778 0.2s
+2026-11-29 17:39:57 INFO  pred epoch 20/25 loss=0.4770 val=0.0810 0.2s
+2026-11-29 17:39:57 INFO  pred epoch 21/25 loss=0.4721 val=0.0773 0.2s
+2026-11-29 17:39:57 INFO  pred epoch 22/25 loss=0.4686 val=0.0801 0.2s
+2026-11-29 17:39:57 INFO  pred epoch 23/25 loss=0.4667 val=0.0786 0.2s
+2026-11-29 17:39:58 INFO  pred epoch 24/25 loss=0.4648 val=0.0802 0.2s
+2026-11-29 17:39:58 INFO  pred epoch 25/25 loss=0.4641 val=0.0800 0.2s
+2026-11-29 17:39:58 INFO  F2 done score=0.1004 score_3h=0.1029 ratio={'RH': 0.819, 'T': 0.857, 'U': 0.939, 'V': 0.984} fit=15.4s
+2026-11-29 17:39:58 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-11-29 17:40:00 INFO  vae  epoch 01/12 loss=0.9577 1.2s
+2026-11-29 17:40:01 INFO  vae  epoch 02/12 loss=0.7632 1.3s
+2026-11-29 17:40:02 INFO  vae  epoch 03/12 loss=0.5853 1.2s
+2026-11-29 17:40:03 INFO  vae  epoch 04/12 loss=0.5030 1.2s
+2026-11-29 17:40:05 INFO  vae  epoch 05/12 loss=0.4642 1.2s
+2026-11-29 17:40:06 INFO  vae  epoch 06/12 loss=0.4414 1.2s
+2026-11-29 17:40:07 INFO  vae  epoch 07/12 loss=0.4234 1.1s
+2026-11-29 17:40:08 INFO  vae  epoch 08/12 loss=0.4107 1.1s
+2026-11-29 17:40:09 INFO  vae  epoch 09/12 loss=0.4017 1.3s
+2026-11-29 17:40:11 INFO  vae  epoch 10/12 loss=0.3958 1.2s
+2026-11-29 17:40:12 INFO  vae  epoch 11/12 loss=0.3925 1.2s
+2026-11-29 17:40:13 INFO  vae  epoch 12/12 loss=0.3910 1.2s
+2026-11-29 17:40:13 INFO  pred epoch 01/25 loss=0.9838 val=-0.0371 0.4s
+2026-11-29 17:40:14 INFO  pred epoch 02/25 loss=0.9478 val=-0.0624 0.4s
+2026-11-29 17:40:14 INFO  pred epoch 03/25 loss=0.8441 val=-0.0201 0.4s
+2026-11-29 17:40:15 INFO  pred epoch 04/25 loss=0.7715 val=0.0987 0.4s
+2026-11-29 17:40:15 INFO  pred epoch 05/25 loss=0.7009 val=0.1365 0.4s
+2026-11-29 17:40:15 INFO  pred epoch 06/25 loss=0.6617 val=0.1697 0.5s
+2026-11-29 17:40:16 INFO  pred epoch 07/25 loss=0.6323 val=0.1741 0.4s
+2026-11-29 17:40:16 INFO  pred epoch 08/25 loss=0.6060 val=0.2035 0.3s
+2026-11-29 17:40:17 INFO  pred epoch 09/25 loss=0.5829 val=0.1949 0.4s
+2026-11-29 17:40:17 INFO  pred epoch 10/25 loss=0.5669 val=0.1897 0.4s
+2026-11-29 17:40:17 INFO  pred epoch 11/25 loss=0.5546 val=0.1865 0.3s
+2026-11-29 17:40:18 INFO  pred epoch 12/25 loss=0.5416 val=0.1897 0.3s
+2026-11-29 17:40:18 INFO  pred epoch 13/25 loss=0.5303 val=0.2135 0.3s
+2026-11-29 17:40:18 INFO  pred epoch 14/25 loss=0.5243 val=0.2068 0.3s
+2026-11-29 17:40:19 INFO  pred epoch 15/25 loss=0.5149 val=0.2190 0.3s
+2026-11-29 17:40:19 INFO  pred epoch 16/25 loss=0.5043 val=0.2103 0.3s
+2026-11-29 17:40:19 INFO  pred epoch 17/25 loss=0.5017 val=0.2111 0.3s
+2026-11-29 17:40:19 INFO  pred epoch 18/25 loss=0.4939 val=0.2200 0.3s
+2026-11-29 17:40:20 INFO  pred epoch 19/25 loss=0.4906 val=0.2049 0.3s
+2026-11-29 17:40:20 INFO  pred epoch 20/25 loss=0.4877 val=0.2212 0.3s
+2026-11-29 17:40:20 INFO  pred epoch 21/25 loss=0.4830 val=0.2230 0.3s
+2026-11-29 17:40:21 INFO  pred epoch 22/25 loss=0.4807 val=0.2193 0.3s
+2026-11-29 17:40:21 INFO  pred epoch 23/25 loss=0.4786 val=0.2167 0.3s
+2026-11-29 17:40:21 INFO  pred epoch 24/25 loss=0.4776 val=0.2171 0.3s
+2026-11-29 17:40:22 INFO  pred epoch 25/25 loss=0.4770 val=0.2180 0.3s
+2026-11-29 17:40:22 INFO  F3 done score=0.1954 score_3h=0.1905 ratio={'RH': 0.589, 'T': 0.747, 'U': 0.879, 'V': 1.002} fit=23.4s

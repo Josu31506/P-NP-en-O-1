@@ -1,0 +1,25 @@
+{
+  "model": "vae",
+  "based_on_run": "2026-11-29/18.03.29",
+  "config": {
+    "width": 32,
+    "latent": 8,
+    "epochs": 22,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "beta": 0.0001,
+    "use_dem": true,
+    "samples": 8,
+    "sample_scale": 0.25,
+    "val_frac": 0.0,
+    "seed": 0,
+    "device": "auto"
+  },
+  "seed": 0,
+  "created_at": "2026-11-29T18:17:06",
+  "fit_time_s": 75.3,
+  "submission": "/tmp/opencode/sub_vae_s8.csv",
+  "submission_rows": 646800,
+  "public_score": null
+}

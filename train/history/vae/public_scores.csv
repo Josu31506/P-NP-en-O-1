@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-11-29,2026-11-29/18.03.29,train/submission.csv,0.43306,VAE puro celda GFS + DEM; supera notebook 0.42782 pero peor que CNN 0.44983

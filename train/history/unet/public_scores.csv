@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-11-29,2026-11-29/18.29.23,train/submission.csv,0.43395,U-Net completa + DEM; mejora VAE 0.43306 pero no CNN 0.44983

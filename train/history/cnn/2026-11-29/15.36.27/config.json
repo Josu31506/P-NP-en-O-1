@@ -1,0 +1,23 @@
+{
+  "model": "cnn",
+  "class": "train.models.cnn.CNN",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto"
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "",
+  "git_commit": "debaf72",
+  "started_at": "2026-11-29T15:36:27"
+}
