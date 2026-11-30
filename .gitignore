@@ -24,3 +24,24 @@ venv/
 .env
 .agents
 kaggle.json
+
+# Terrain outputs and private derived maps
+feature_engineering/outputs/
+feature_engineering/**/*.png
+feature_engineering/**/*.pdf
+train/outputs/
+train/experiments/
+train/submission.csv
+train/**/*.pt
+train/**/*.pth
+train/**/*.ckpt
+.pytest_cache/
+.ruff_cache/
+*.tmp
+.kaggle/
+
+# Archives and local credential variants
+*.zip
+.env.*
+*.pem
+*.key
