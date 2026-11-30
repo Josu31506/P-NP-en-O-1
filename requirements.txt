@@ -8,3 +8,4 @@ jupyter>=1.0
 # Terrain feature engineering (CPU) once installed, retain the existing environment
 scipy>=1.11,<2
 pytest>=8,<10
+optuna>=4,<5

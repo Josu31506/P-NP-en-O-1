@@ -35,6 +35,10 @@ train/submission.csv
 train/**/*.pt
 train/**/*.pth
 train/**/*.ckpt
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
 .pytest_cache/
 .ruff_cache/
 *.tmp

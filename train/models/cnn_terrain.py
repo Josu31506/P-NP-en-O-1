@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import hashlib
 import math
 import time
 from pathlib import Path
@@ -55,7 +56,7 @@ class TerrainNet(nn.Module):
         return self.dec(f).permute(0, 2, 3, 1)
 
 
-def _terrain_bundle(split: Split, terrain_set: str) -> tuple[np.ndarray, list[str]]:
+def _compute_terrain_bundle(split: Split, terrain_set: str) -> tuple[np.ndarray, list[str]]:
     """Calcula canales desde el static del split; no depende de outputs persistidos."""
     from feature_engineering.build_features import calculate_features
     from feature_engineering.config import TerrainConfig
@@ -119,6 +120,41 @@ def _terrain_bundle(split: Split, terrain_set: str) -> tuple[np.ndarray, list[st
         dem = np.asarray(st.dem, dtype=np.float32)
         selected[..., i] = (dem - dem.mean()) / (dem.std() + 1e-6)
     return np.ascontiguousarray(selected.transpose(2, 0, 1), dtype=np.float32), selected_names
+
+
+_STATIC_TERRAIN_CACHE: dict[tuple[str, str], tuple[np.ndarray, list[str]]] = {}
+
+
+def _static_cache_key(split: Split, terrain_set: str) -> tuple[str, str]:
+    st = split.static
+    digest = hashlib.sha256()
+    for array in (st.dem, st.wrf_lats, st.wrf_lons, st.gfs_lats, st.gfs_lons):
+        a = np.ascontiguousarray(array)
+        digest.update(str(a.shape).encode("ascii"))
+        digest.update(a.dtype.str.encode("ascii"))
+        digest.update(a.tobytes())
+    return digest.hexdigest(), terrain_set
+
+
+def prepare_terrain_cache(split: Split, terrain_sets=("terrain_geometry",)) -> None:
+    """Calcula una sola vez los mapas estáticos reutilizables entre trials/folds."""
+    for terrain_set in terrain_sets:
+        key = _static_cache_key(split, terrain_set)
+        if key not in _STATIC_TERRAIN_CACHE:
+            _STATIC_TERRAIN_CACHE[key] = _compute_terrain_bundle(split, terrain_set)
+
+
+def clear_terrain_cache() -> None:
+    """Libera cachés topográficos, principalmente después de una sesión HPO."""
+    _STATIC_TERRAIN_CACHE.clear()
+
+
+def _terrain_bundle(split: Split, terrain_set: str) -> tuple[np.ndarray, list[str]]:
+    key = _static_cache_key(split, terrain_set)
+    if key not in _STATIC_TERRAIN_CACHE:
+        prepare_terrain_cache(split, (terrain_set,))
+    values, names = _STATIC_TERRAIN_CACHE[key]
+    return values.copy(), list(names)
 
 
 class CNNTerrain(Model):
