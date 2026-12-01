@@ -7,6 +7,11 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from train.notebooks.bundle_support import load_bundled_sources
+
 OUT = Path(__file__).with_name("cnn_terrain_kaggle.ipynb")
 SOURCES = (
     "feature_engineering/__init__.py", "feature_engineering/config.py",
@@ -27,7 +32,7 @@ def code(source: str) -> dict:
 
 
 def main() -> None:
-    bundled = {name: (ROOT / name).read_text(encoding="utf-8") for name in SOURCES}
+    bundled = load_bundled_sources(ROOT, SOURCES)
     cells = [
         code('''# Cell 1 — Configuración experimental\nTERRAIN_SET = "terrain_morphology"\nSEED = 0\nWIDTH = 64\nBATCH_SIZE = 32\nLR = 0.002\nWEIGHT_DECAY = 0.0001\nVALIDATION_EPOCHS = 25\nFINAL_EPOCHS = 21\nRUN_VALIDATION = False\nQUICK = False\n'''),
         code('''# Cell 2 — Entorno\nimport os, sys, json, time, math, gc\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport torch\nDEVICE = "cuda" if torch.cuda.is_available() else "cpu"\nif DEVICE == "cuda":\n    torch.cuda.reset_peak_memory_stats()\nprint({"torch": torch.__version__, "device": DEVICE, "gpu": torch.cuda.get_device_name(0) if DEVICE == "cuda" else None,\n       "gpu_memory_bytes": torch.cuda.get_device_properties(0).total_memory if DEVICE == "cuda" else 0})\n'''),
