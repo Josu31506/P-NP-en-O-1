@@ -28,6 +28,20 @@ endpoints and `align_corners=True`. Each grid's stored row orientation is
 preserved. Out-of-grid interpolation uses border padding. No resize operation
 replaces geographic sampling.
 
+### Padding comparability audit
+
+`CNNTerrain` uses zero padding while the advanced ResNet and Transformer use
+border padding in `grid_sample`. The official WRF sampling coordinates were
+audited against the GFS interpolation domain before extending the advanced
+studies: all coordinates are inside the domain, and none lies exactly on its
+boundary. Thus, the two padding modes select the same interpolation behavior
+for the audited grid; only floating-point roundoff can differ. Existing studies
+and SQLite trials retain their original model definitions. Do not change the
+padding mode mid-study, since that would mix evaluation protocols. For a grid
+with out-of-domain coordinates, comparisons must first use the same coordinate
+mask/domain and explicitly align padding behavior; keep any historical runs
+separate rather than rewriting them.
+
 ResNet blocks use two 3x3 convolutions, GELU, an identity or 1x1 projection
 skip, optional GroupNorm, and optional dropout. BatchNorm is not used. The
 Transformer attends globally across 221 GFS tokens, rather than 2,450 WRF output
@@ -98,10 +112,62 @@ SQLite studies, configs, predictions, submissions, checkpoints, tables, and
 maps stay in ignored private `train/outputs/`. No competition dataset or
 prediction file is tracked.
 
+## Measured experiment snapshot
+
+The existing F1/F2 SQLite studies were resumed (20 complete trials per
+architecture, including two earlier trials); no study was reset. The objective
+is the arithmetic mean of `score_3h` on F1 and F2. The prior CNN Geometry HPO
+reference is 0.190511. The best ResNet result was 0.168788 (trial 11: F1
+0.127682, F2 0.209893; 70 epochs, batch 64, width 32, encoder blocks 2,
+decoder blocks 4, no normalization, dropout 0.18654, learning rate
+0.00131781, weight decay 0.00002918). The best Transformer result was 0.170703
+(trial 17: F1 0.134680, F2 0.206725; 82 epochs, batch 64, embedding 64, 8
+attention heads, 1 transformer layer, MLP ratio 4, decoder width 96, 1 decoder
+block, dropout 0.16727, geographic positional encoding, learning rate
+0.00056277, weight decay 0.00007998). Both remained below the reference by
+0.021724 and 0.019808 respectively; these are validation metrics, not Kaggle
+scores.
+
+Across F1/F2 trials, recorded fit time summed to 2,687.4 s for ResNet and
+4,751.2 s for Transformer. Maximum per-trial allocated VRAM was 1,122.5 MiB and
+1,996.3 MiB respectively. ResNet's best-so-far rose from 0.161335 after the
+initial trials to 0.168788 by trial 11, with no later improvement through trial
+19; this is a plateau in this 20-trial sample. Transformer rose from 0.120497
+to 0.154631 by trial 6, then improved to 0.170703 at trial 17, so it had a
+late improvement rather than stable convergence. Loss curves alone do not
+establish validation convergence.
+
+The F1/F2 top-five rankings were frozen before F3. All five configurations per
+architecture were evaluated on F3 with seeds 0, 1 and 2, and validation
+predictions were retained in ignored `train/outputs/`. Mean `score_3h` over
+seeds (standard deviation in parentheses) was:
+
+| Architecture | Trial | F3 mean (SD) |
+| --- | ---: | ---: |
+| ResNet | 11 | 0.351825 (0.003645) |
+| ResNet | 12 | 0.349221 (0.002188) |
+| ResNet | 15 | 0.348664 (0.001031) |
+| ResNet | 8 | 0.347501 (0.003195) |
+| ResNet | 4 | 0.341470 (0.001397) |
+| Transformer | 19 | 0.354663 (0.004821) |
+| Transformer | 17 | 0.351511 (0.001307) |
+| Transformer | 13 | 0.341996 (0.003365) |
+| Transformer | 18 | 0.346493 (0.002490) |
+| Transformer | 6 | 0.334569 (0.003932) |
+
+F3 is diagnostic because it has prior exposure in project experiments. F4 was
+not run. The studies were not extended to 50 trials: the measured fit cost and
+GPU time for the required 20-trial studies plus 30 F3 seed evaluations already
+consumed a substantial multi-hour run; an equivalent 50-trial search and F4
+runs require a separate compute budget. The best F1/F2 configurations were
+used to regenerate the output-free Kaggle notebooks. No Kaggle submissions
+were run and no leaderboard improvement is claimed.
+
 ## Open limitations
 
-- The two architectures still require complete 50-trial studies and three-seed
-  finalist runs before any performance conclusion.
+- The two 20-trial F1/F2 studies and top-five three-seed F3 evaluations are
+  complete. A 50-trial search and F4 diagnosis remain deferred; current scores
+  do not establish generalization or meteorological benefit.
 - Unit and smoke tests establish interfaces, gradients, checkpoint round-trip,
   seeded reproducibility, training-only transforms and grid orientation; they
   do not establish meteorological value.
