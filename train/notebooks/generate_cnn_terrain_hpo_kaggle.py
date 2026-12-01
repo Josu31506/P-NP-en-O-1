@@ -7,6 +7,11 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+import sys
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from train.notebooks.bundle_support import load_bundled_sources
+
 OUT = Path(__file__).with_name("cnn_terrain_hpo_kaggle.ipynb")
 SOURCES = (
     "feature_engineering/__init__.py", "feature_engineering/config.py",
@@ -28,7 +33,7 @@ def code(source: str) -> dict:
 
 
 def main() -> None:
-    bundled = {name: (ROOT / name).read_text(encoding="utf-8") for name in SOURCES}
+    bundled = load_bundled_sources(ROOT, SOURCES)
     cells = [
         code('''# Cell 1 — Configuración del experimento\nN_TRIALS = 50\nSEARCH_SEED = 0\nTRAIN_SEED = 0\nSEARCH_FOLDS = ["F1", "F2"]\nTOP_K = 5\nFINALIST_SEEDS = [0, 1, 2]\nGENERATE_SUBMISSION = True\nINCLUDE_F4_DIAGNOSTIC = True\n'''),
         code('''# Cell 2 — Entorno y dependencia Optuna (sin acceso a Internet)\nimport os, sys, json, time, subprocess, gc\nfrom pathlib import Path\nimport numpy as np\nimport pandas as pd\nimport torch\nDEVICE = "cuda" if torch.cuda.is_available() else "cpu"\nif DEVICE == "cuda": torch.cuda.reset_peak_memory_stats()\nprint({"torch": torch.__version__, "device": DEVICE, "gpu": torch.cuda.get_device_name(0) if DEVICE == "cuda" else None})\ntry:\n    import optuna\nexcept ImportError:\n    wheel_dir = Path(os.environ.get("OPTUNA_WHEEL_DIR", "/kaggle/input/optuna-wheelhouse"))\n    print("Optuna no está instalado.")\n    if not wheel_dir.is_dir():\n        raise RuntimeError("Adjunta como Kaggle Input un wheelhouse de Optuna y sus dependencias que esté permitido por las reglas de la competencia. Define OPTUNA_WHEEL_DIR al directorio con los .whl y vuelve a ejecutar. El notebook no descargará paquetes de Internet.")\n    subprocess.run([sys.executable, "-m", "pip", "install", "--no-index", "--find-links", str(wheel_dir), "optuna>=4,<5"], check=True)\n    import optuna\nprint("Optuna", optuna.__version__)\n'''),
