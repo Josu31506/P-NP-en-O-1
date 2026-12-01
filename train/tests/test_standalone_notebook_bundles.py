@@ -20,6 +20,7 @@ STANDALONE_NOTEBOOKS = (
     "terrain_transformer_kaggle.ipynb",
     "terrain_ensemble_kaggle.ipynb",
     "terrain_ensemble_kaggle_v2.ipynb",
+    "multiseed_ensemble_kaggle.ipynb",
 )
 
 
