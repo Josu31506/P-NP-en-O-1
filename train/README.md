@@ -1,5 +1,8 @@
 # `train/` · pipeline de experimentos
 
+El experimento de ensemble meteorológico está descrito en
+[ENSEMBLE_EXPERIMENT.md](ENSEMBLE_EXPERIMENT.md).
+
 ```text
 train/
 ├── run_train.py          # entrena en F1/F2/F3 y guarda el historial
