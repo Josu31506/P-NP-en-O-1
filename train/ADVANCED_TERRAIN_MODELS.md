@@ -132,9 +132,9 @@ Across F1/F2 trials, recorded fit time summed to 2,687.4 s for ResNet and
 4,751.2 s for Transformer. Maximum per-trial allocated VRAM was 1,122.5 MiB and
 1,996.3 MiB respectively. ResNet's best-so-far rose from 0.161335 after the
 initial trials to 0.168788 by trial 11, with no later improvement through trial
-19; this is a plateau in this 20-trial sample. Transformer rose from 0.120497
-to 0.154631 by trial 6, then improved to 0.170703 at trial 17, so it had a
-late improvement rather than stable convergence. Loss curves alone do not
+19; this is a plateau in this 20-trial sample. Transformer trial scores began at 0.143340 and 0.120497; its best-so-far was
+0.143340 after the initial trials, 0.154631 by trial 6, and 0.170703 at trial
+17, so it had a late improvement rather than stable convergence. Loss curves alone do not
 establish validation convergence.
 
 The F1/F2 top-five rankings were frozen before F3. All five configurations per
