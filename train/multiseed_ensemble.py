@@ -12,14 +12,38 @@ VARIABLES = ("RH", "T", "U", "V")
 
 
 def validate_weights(weights: np.ndarray, *, n_models: int = 4) -> np.ndarray:
+    """Accept shared ``(M,)`` or variable-specific ``(4,M)`` simplex weights.
+
+    The returned representation is always ``(4,M)`` in RH,T,U,V order.
+    """
     value = np.asarray(weights, dtype=np.float64)
-    if value.shape != (4, n_models):
-        raise ValueError(f"weights must have shape (4,{n_models}), got {value.shape}")
+    if value.shape == (n_models,):
+        value = np.broadcast_to(value, (4, n_models)).copy()
+    elif value.shape != (4, n_models):
+        raise ValueError(f"weights must have shape ({n_models},) or (4,{n_models}), got {value.shape}")
     if not np.isfinite(value).all() or np.any(value < 0):
         raise ValueError("weights must be finite and non-negative")
     if not np.allclose(value.sum(axis=1), 1.0, rtol=0, atol=1e-8):
         raise ValueError("each variable's architecture weights must sum to one")
     return value
+
+
+def validate_seed_map(seeds_by_model: dict[str, list[int] | tuple[int, ...]]) -> dict[str, tuple[int, ...]]:
+    """Validate and return explicit M1,M2,M3,M4 seed lists."""
+    if not isinstance(seeds_by_model, dict):
+        raise ValueError("seed map must be a mapping")
+    if tuple(seeds_by_model) != MODEL_IDS:
+        raise ValueError(f"seed map keys and order must be {MODEL_IDS}")
+    result = {}
+    for model_id in MODEL_IDS:
+        raw_seeds = tuple(seeds_by_model[model_id])
+        if any(isinstance(seed, bool) or not isinstance(seed, (int, np.integer)) for seed in raw_seeds):
+            raise ValueError(f"{model_id} seeds must be integers")
+        seeds = tuple(int(seed) for seed in raw_seeds)
+        if not seeds or any(seed < 0 for seed in seeds) or len(set(seeds)) != len(seeds):
+            raise ValueError(f"{model_id} seeds must be unique nonnegative integers")
+        result[model_id] = seeds
+    return result
 
 
 def average_seeds(predictions: list[np.ndarray]) -> np.ndarray:

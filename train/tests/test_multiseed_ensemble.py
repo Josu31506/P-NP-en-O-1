@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from train.multiseed_ensemble import average_seeds, combine_architectures, validate_weights
+from train.multiseed_ensemble import average_seeds, combine_architectures, validate_weights, validate_seed_map
 from train.run_multiseed_predictions import model_config
 
 
@@ -12,6 +12,31 @@ def test_seed_average_happens_within_architecture_before_model_weights():
     result = combine_architectures([averaged, model0, model1, model0], np.full((4, 4), .25))
     assert np.allclose(averaged, 2.0)
     assert np.allclose(result, 1.75)
+
+
+def test_shared_and_per_variable_weights_are_supported_in_RHTUV_order():
+    shared = validate_weights(np.array([.1, .2, .3, .4]))
+    assert shared.shape == (4, 4)
+    assert np.allclose(shared, np.broadcast_to([.1, .2, .3, .4], (4, 4)))
+    per_variable = validate_weights(np.array([[1., 0., 0., 0.], [0., 1., 0., 0.],
+                                               [0., 0., 1., 0.], [0., 0., 0., 1.]]))
+    members = [np.full((2, 3, 4, 4), i, dtype=np.float32) for i in range(4)]
+    combined = combine_architectures(members, per_variable)
+    assert np.allclose(combined[..., 0], 0)
+    assert np.allclose(combined[..., 1], 1)
+    assert np.allclose(combined[..., 2], 2)
+    assert np.allclose(combined[..., 3], 3)
+
+
+def test_seed_map_is_explicit_and_deterministic():
+    config = {"M1": [0, 1, 2], "M2": [0], "M3": [0, 1], "M4": [0]}
+    assert validate_seed_map(config) == {k: tuple(v) for k, v in config.items()}
+    with pytest.raises(ValueError, match="order"):
+        validate_seed_map({"M2": [0], "M1": [0], "M3": [0], "M4": [0]})
+    with pytest.raises(ValueError, match="unique"):
+        validate_seed_map({"M1": [0, 0], "M2": [0], "M3": [0], "M4": [0]})
+    with pytest.raises(ValueError, match="integers"):
+        validate_seed_map({"M1": [1.5], "M2": [0], "M3": [0], "M4": [0]})
 
 
 @pytest.mark.parametrize("weights", [
