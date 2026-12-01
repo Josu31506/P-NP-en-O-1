@@ -82,8 +82,8 @@ def _fold_climatology(train, fold_name):
 def write_model_diagnostics(folds: dict, output_dir: Path) -> None:
     """Private fold-wise bias, error dependence, and geography/time strata."""
     from train.utils.data import load_static
-    from feature_engineering.dynamic.spatial_gradients import physical_gradient
-    static=load_static(); dhdx,dhdy=physical_gradient(static.dem,static.wrf_lats,static.wrf_lons)
+    from feature_engineering.terrain_features import spatial_derivatives
+    static=load_static(); dhdx,dhdy,*_=spatial_derivatives(static.dem,static.wrf_lats,static.wrf_lons)
     slope=np.hypot(dhdx,dhdy)
     elev_edges=np.quantile(static.dem,[.25,.5,.75]);slope_edges=np.quantile(slope,[.25,.5,.75])
     metric_rows=[];corr_rows=[];full_train,_=load_data()
