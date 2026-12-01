@@ -7,9 +7,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from train.notebooks.bundle_support import load_bundled_sources
+
 NOTEBOOK_DIR=Path(__file__).resolve().parent
 SOURCES=(
     "feature_engineering/__init__.py","feature_engineering/config.py",
@@ -46,7 +51,7 @@ def config_for(architecture:str)->dict:
 
 
 def notebook(architecture:str)->dict:
-    bundled={name:(ROOT/name).read_text(encoding="utf-8") for name in SOURCES}
+    bundled=load_bundled_sources(ROOT, SOURCES)
     config=config_for(architecture)
     model_class="ResNetTerrain" if architecture=="resnet" else "TerrainTransformer"
     cells=[
