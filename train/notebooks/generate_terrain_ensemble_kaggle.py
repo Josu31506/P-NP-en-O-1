@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-NOTEBOOK=Path(__file__).resolve().parent/"terrain_ensemble_kaggle.ipynb"
+# Do not overwrite the notebook which may already be running on Kaggle.
+NOTEBOOK=Path(__file__).resolve().parent/"terrain_ensemble_kaggle_v2.ipynb"
 SOURCES=(
  "feature_engineering/__init__.py","feature_engineering/config.py",
  "feature_engineering/terrain_features.py","feature_engineering/landform_classifier.py",
@@ -39,6 +40,8 @@ def main():
     m2=_config("train/outputs/cnn_terrain_hpo_50/best_config.json",{**common,"width":128,"epochs":100,"batch_size":64,
          "lr":.0003049543880269472,"weight_decay":.0014291961380649045,"terrain_set":"terrain_geometry"})
     m2={k:m2[k] for k in ("epochs","width","batch_size","lr","weight_decay","terrain_set") if k in m2}
+    # The stored finalist was evaluated with train_seed=0 and val_frac=0.0.
+    m2.update({"seed":0,"val_frac":0.0,"device":"auto"})
     m3=_config("train/outputs/advanced_terrain_hpo/resnet/resnet_best_config.json",{**common,"width":32,"epochs":70,"batch_size":64,
          "lr":.0013178098369042584,"weight_decay":2.9178272754933623e-05,"encoder_blocks":2,"decoder_blocks":4,
          "normalization":"none","dropout":.18653965556040036})
@@ -54,10 +57,10 @@ def main():
     # Users may supply their own reviewed, authorized weights in the config cell.
     model_weights=[0.25,0.25,0.25,0.25]
     sources={rel:(ROOT/rel).read_text(encoding="utf-8") for rel in SOURCES}
-    config="""# Configuration cell — choose one mode and review model weights/configs
+    config="""# Configuration cell � choose one mode and review model weights/configs
 MODE = "combine_submissions"  # combine_submissions | train_standalone
 INPUT_SUBMISSIONS = ["/kaggle/input/submission-a/submission.csv", "/kaggle/input/submission-b/submission.csv"]
-ENSEMBLE_WEIGHTS = [0.5, 0.5]
+ENSEMBLE_WEIGHTS = [0.5, 0.5]  # shared OR shape (4, number_of_submissions), order RH,T,U,V
 OUTPUT_CSV = "/kaggle/working/terrain_ensemble_submission.csv"
 SAVE_PRIVATE_CHECKPOINTS = False
 MODEL_SPECS = """+repr([
@@ -98,12 +101,27 @@ print({"device":DEVICE,"gpu":torch.cuda.get_device_name(0) if DEVICE=="cuda" els
     if not np.array_equal(frame.id.astype(str).to_numpy(),reference_ids.astype(str).to_numpy()): raise ValueError("Submission IDs/order differ")
     if not np.isfinite(frame[["RH","T","U","V"]].to_numpy()).all(): raise ValueError("Non-finite submission values")
 
+def validate_simplex_weights(weights, n_members, *, per_variable=False):
+    w=np.asarray(weights,dtype=np.float64)
+    expected=(4,n_members) if per_variable else (n_members,)
+    if w.shape not in {(n_members,), (4,n_members)}:
+        raise ValueError(f"weights must have shape ({n_members},) or (4,{n_members})")
+    if not np.isfinite(w).all() or np.any(w<0):
+        raise ValueError("weights must be finite and non-negative")
+    sums=w.sum(axis=-1)
+    if not np.allclose(sums,1.0,rtol=0,atol=1e-8):
+        raise ValueError("each shared/per-variable weight vector must sum to one")
+    return w
+
 if MODE=="combine_submissions":
-    if len(INPUT_SUBMISSIONS)!=len(ENSEMBLE_WEIGHTS) or not np.isclose(sum(ENSEMBLE_WEIGHTS),1):
-        raise ValueError("Submission weights must match files and sum to one")
+    w=validate_simplex_weights(ENSEMBLE_WEIGHTS,len(INPUT_SUBMISSIONS))
     frames=[pd.read_csv(path) for path in INPUT_SUBMISSIONS]
     for f in frames: validate_submission(f,sample.id)
-    values=sum(float(w)*f[["RH","T","U","V"]].to_numpy(dtype=np.float64) for w,f in zip(ENSEMBLE_WEIGHTS,frames))
+    stacked=np.stack([f[["RH","T","U","V"]].to_numpy(dtype=np.float64) for f in frames])
+    if w.ndim==1:
+        values=np.einsum("m,mtv->tv",w,stacked)
+    else:
+        values=np.stack([np.einsum("m,mt->t",w[v],stacked[:,:,v]) for v in range(4)],axis=-1)
     result=pd.DataFrame({"id":sample.id.astype(str)})
     result[["RH","T","U","V"]]=np.round(values,3)
     validate_submission(result,sample.id)
@@ -125,13 +143,11 @@ elif MODE=="train_standalone":
                         "peak_vram_bytes":torch.cuda.max_memory_allocated() if DEVICE=="cuda" else None})
         if SAVE_PRIVATE_CHECKPOINTS: model.save(Path("/kaggle/working")/(spec["name"]+"_private.pt"))
         del model;torch.cuda.empty_cache() if torch.cuda.is_available() else None
-    if len(preds)!=len(MODEL_WEIGHTS): raise ValueError("MODEL_WEIGHTS must align with model specs")
-    if np.asarray(MODEL_WEIGHTS).ndim==1:
-        if not np.isclose(sum(MODEL_WEIGHTS),1): raise ValueError("shared model weights must sum to one")
-        pred=sum(float(w)*p for w,p in zip(MODEL_WEIGHTS,preds))
+    if len(preds)!=len(MODEL_SPECS): raise ValueError("predictions must align with model specs")
+    w=validate_simplex_weights(MODEL_WEIGHTS,len(preds))
+    if w.ndim==1:
+        pred=np.einsum("m,mthwv->thwv",w,np.stack(preds))
     else:
-        w=np.asarray(MODEL_WEIGHTS,dtype=np.float64)
-        if w.shape!=(4,len(preds)) or not np.allclose(w.sum(axis=1),1): raise ValueError("per-variable model weights must have shape (4,M) and sum to one")
         stack=np.stack(preds)
         pred=np.stack([np.einsum("m,mthw->thw",w[v],stack[...,v]) for v in range(4)],axis=-1)
     parts=sample.id.astype(str).str.extract(r"^(\\d{10})_(\\d+)_(\\d+)$")
