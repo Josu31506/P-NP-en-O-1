@@ -1,5 +1,12 @@
 # `train/` · pipeline de experimentos
 
+La CNN guiada por características físicas está descrita en
+[PHYSICS_GUIDED_CNN.md](PHYSICS_GUIDED_CNN.md).
+
+El ensemble meteorológico está descrito en la rama hermana
+`experiment/terrain-ensemble`; esta rama experimental es independiente y parte
+del mismo estado base.
+
 ```text
 train/
 ├── run_train.py          # entrena en F1/F2/F3 y guarda el historial
