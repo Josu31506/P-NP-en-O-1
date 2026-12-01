@@ -4,3 +4,5 @@ matplotlib>=3.7
 requests>=2.31
 torch>=2.1
 jupyter>=1.0
+xarray>=2024.1
+netCDF4>=1.6

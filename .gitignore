@@ -4,6 +4,11 @@ data/*
 *.npz
 *.csv
 
+# Historial de entrenamiento: se versiona el registro, no los pesos
+train/history/**/weights.pt
+!train/history/runs.csv
+!train/history/*/public_scores.csv
+
 # Caché del GFS y salidas del producto
 gfs_cache.npz
 salidas/
@@ -17,4 +22,7 @@ venv/
 
 # Claves y entorno
 .env
+.agents
+pred.npy
 kaggle.json
+diagnostics.md
