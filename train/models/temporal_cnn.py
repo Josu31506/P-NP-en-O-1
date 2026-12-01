@@ -61,17 +61,22 @@ class TemporalCNN(Model):
     def __init__(self, width: int = 64, epochs: int = 40, batch_size: int = 32,
                  lr: float = 0.002, weight_decay: float = 0.0001, val_frac: float = 0.0,
                  seed: int = 0, device: str = "auto", terrain_set: str = "terrain_geometry",
-                 window_hours: int = 3, use_availability_mask: bool = True):
+                 window_hours: int = 3, use_availability_mask: bool = True,
+                 loss_id: str = "L00"):
         if window_hours < 1 or window_hours > 24:
             raise ValueError("window_hours must be between 1 and 24")
         self.width, self.epochs, self.batch_size = int(width), int(epochs), int(batch_size)
         self.lr, self.weight_decay, self.val_frac = float(lr), float(weight_decay), float(val_frac)
         self.seed, self.device, self.terrain_set = int(seed), str(device), str(terrain_set)
         self.window_hours, self.use_availability_mask = int(window_hours), bool(use_availability_mask)
+        if loss_id not in {"L00", "L01", "L02", "L03"}:
+            raise ValueError("loss_id must be L00, L01, L02 or L03")
+        self.loss_id = str(loss_id)
         self.config = {"width": self.width, "epochs": self.epochs, "batch_size": self.batch_size,
                        "lr": self.lr, "weight_decay": self.weight_decay, "val_frac": self.val_frac,
                        "seed": self.seed, "device": self.device, "terrain_set": self.terrain_set,
-                       "window_hours": self.window_hours, "use_availability_mask": self.use_availability_mask}
+                       "window_hours": self.window_hours, "use_availability_mask": self.use_availability_mask,
+                       "loss_id": self.loss_id}
 
     def _dev(self) -> str:
         return ("cuda" if torch.cuda.is_available() else "cpu") if self.device == "auto" else self.device
@@ -102,6 +107,24 @@ class TemporalCNN(Model):
         normalized = (values - self.mu_x_) / self.sd_x_
         normalized = np.where(available[..., None, None, None], normalized, 0.0)
         return normalized.astype(np.float32, copy=False)
+
+    def _training_loss(self, prediction: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        """Compute one configured objective using train-fold climatology scales."""
+        if self.loss_id == "L00":
+            return F.mse_loss(prediction, target)
+        physical_error = (prediction - target) * torch.as_tensor(
+            self.anom_sd_, device=prediction.device, dtype=prediction.dtype
+        )
+        scales = torch.as_tensor(self.clim_scale_, device=prediction.device, dtype=prediction.dtype)
+        if self.loss_id == "L01":
+            return torch.mean((physical_error / scales) ** 2)
+        rmse_normalized = torch.sqrt(
+            torch.mean(physical_error ** 2, dim=(0, 1, 2)) + 1e-12
+        ) / scales
+        if self.loss_id == "L02":
+            return rmse_normalized.mean()
+        # L03 balances the original normalized MSE with minibatch normalized RMSE.
+        return 0.5 * F.mse_loss(prediction, target) + 0.5 * rmse_normalized.mean()
 
     def _set_grid(self, split: Split, device: str) -> None:
         st = split.static
@@ -141,6 +164,10 @@ class TemporalCNN(Model):
         self.sd_x_ = split.X[indices].std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
         self.clim_ = climatology(y, timestamps)
         self.anom_sd_ = (y - self.clim_[hours]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
+        train_clim_error = y - self.clim_[hours]
+        self.clim_scale_ = np.maximum(
+            np.sqrt(np.mean(train_clim_error ** 2, axis=(0, 1, 2))), 1e-6
+        ).astype(np.float32)
         terrain, self.feature_names_ = _terrain_bundle(split, self.terrain_set)
         self.net_ = self._build_network(terrain).to(device)
         self._set_grid(split, device)
@@ -158,6 +185,7 @@ class TemporalCNN(Model):
         targets = ((y - self.clim_[hours]) / self.anom_sd_).astype(np.float32)
         for epoch in range(1, self.epochs + 1):
             self.net_.train(); order = np.random.permutation(train_pos); total = 0.0; started = time.perf_counter()
+            output_gradient_norms = np.zeros(4, dtype=np.float64); n_batches = 0
             for begin in range(0, len(order), self.batch_size):
                 batch = order[begin:begin + self.batch_size]
                 x = torch.as_tensor(norm_values[batch], device=device)
@@ -165,10 +193,14 @@ class TemporalCNN(Model):
                 hb = hours[batch]
                 prediction = self.net_(x, mask, torch.as_tensor(hb, dtype=torch.float32, device=device))
                 target = torch.as_tensor(targets[batch], device=device)
-                loss = F.mse_loss(prediction, target)
+                prediction.retain_grad()
+                loss = self._training_loss(prediction, target)
                 optimizer.zero_grad(set_to_none=True); loss.backward(); optimizer.step(); scheduler.step()
+                output_gradient_norms += prediction.grad.detach().square().sum(dim=(0, 1, 2)).sqrt().cpu().numpy()
+                n_batches += 1
                 total += float(loss.item()) * len(batch)
             self.training_history_.append({"epoch": epoch, "loss": total / max(1, len(order)),
+                                           "output_gradient_norms_RHTUV": (output_gradient_norms / max(1, n_batches)).tolist(),
                                            "elapsed_seconds": time.perf_counter() - started})
             if val_pos is not None:
                 pred = self._predict_windows(values[val_pos], available[val_pos], hours[val_pos])
@@ -192,6 +224,7 @@ class TemporalCNN(Model):
         torch.save({"config": self.config, "feature_names": self.feature_names_,
                     "state_dict": self.net_.state_dict(), "mu_x": self.mu_x_, "sd_x": self.sd_x_,
                     "clim": self.clim_, "anom_sd": self.anom_sd_, "history_X": self.history_X_,
+                    "clim_scale": self.clim_scale_,
                     "history_times": self.history_times_, "training_history": self.training_history_}, path)
 
     @classmethod
@@ -199,11 +232,16 @@ class TemporalCNN(Model):
         checkpoint = torch.load(path, map_location="cpu", weights_only=False)
         model = cls(**{**checkpoint["config"], "device": "auto"})
         model.feature_names_ = list(checkpoint["feature_names"])
-        terrain = checkpoint["state_dict"]["terrain"][0].cpu().numpy()
+        terrain_key = next((key for key in checkpoint["state_dict"]
+                            if key == "terrain" or key.endswith(".terrain")), None)
+        if terrain_key is None:
+            raise ValueError("checkpoint lacks its terrain input tensor")
+        terrain = checkpoint["state_dict"][terrain_key][0].cpu().numpy()
         model.net_ = model._build_network(terrain).to(model._dev())
         model.net_.load_state_dict(checkpoint["state_dict"])
         model.mu_x_, model.sd_x_ = checkpoint["mu_x"], checkpoint["sd_x"]
         model.clim_, model.anom_sd_ = checkpoint["clim"], checkpoint["anom_sd"]
+        model.clim_scale_ = checkpoint.get("clim_scale", np.ones(4, dtype=np.float32))
         model.history_X_, model.history_times_ = checkpoint["history_X"], checkpoint["history_times"]
         model.training_history_ = checkpoint["training_history"]
         model.net_.eval()

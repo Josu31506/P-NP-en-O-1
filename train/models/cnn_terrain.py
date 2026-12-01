@@ -23,7 +23,8 @@ log = logging.getLogger(__name__)
 class TerrainNet(nn.Module):
     """Misma estructura encoder/decoder que CNN; el DEM se generaliza a C mapas."""
 
-    def __init__(self, width: int, terrain: np.ndarray, grid: np.ndarray | None = None):
+    def __init__(self, width: int, terrain: np.ndarray, grid: np.ndarray | None = None,
+                 *, head_id: str = "H00", terrain_encoder: bool = False):
         super().__init__()
         terrain = np.asarray(terrain, dtype=np.float32)
         if terrain.ndim != 3 or terrain.shape[1:] != (70, 35) or terrain.shape[0] < 1:
@@ -37,13 +38,42 @@ class TerrainNet(nn.Module):
         self.static = nn.Parameter(torch.zeros(1, 8, 70, 35))
         self.register_buffer("grid", torch.zeros(1, 70, 35, 2))
         self.register_buffer("terrain", torch.as_tensor(terrain[None]))
+        if head_id not in {"H00", "H01", "H02", "H03"}:
+            raise ValueError("head_id must be H00, H01, H02 or H03")
+        self.head_id = head_id
+        self.use_terrain_encoder = bool(terrain_encoder)
+        if self.use_terrain_encoder:
+            self.terrain_encoder = nn.Sequential(
+                nn.Conv2d(terrain.shape[0], 8, 3, padding=1), nn.GELU(),
+                nn.Conv2d(8, 4, 3, padding=1), nn.GELU(),
+            )
+            terrain_channels = 4
+        else:
+            terrain_channels = terrain.shape[0]
         if grid is not None:
             self.grid.copy_(torch.as_tensor(grid, dtype=torch.float32).reshape(1, 70, 35, 2))
-        self.dec = nn.Sequential(
-            nn.Conv2d(width + terrain.shape[0] + 8, width, 3, padding=1), nn.GELU(),
-            nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
-            nn.Conv2d(width, 4, 1),
-        )
+        decoder_channels = width + terrain_channels + 8
+        if head_id == "H00":
+            self.dec = nn.Sequential(
+                nn.Conv2d(decoder_channels, width, 3, padding=1), nn.GELU(),
+                nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
+                nn.Conv2d(width, 4, 1),
+            )
+        elif head_id == "H01":
+            self.shared_decoder = nn.Sequential(
+                nn.Conv2d(decoder_channels, width, 3, padding=1), nn.GELU(),
+                nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
+            )
+            self.head_rt = nn.Conv2d(width, 2, 1)
+            self.head_uv = nn.Conv2d(width, 2, 1)
+        else:
+            channels_out = 2 if head_id == "H02" else 1
+            self.specialized_decoders = nn.ModuleList([
+                nn.Sequential(nn.Conv2d(decoder_channels, width, 3, padding=1), nn.GELU(),
+                              nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
+                              nn.Conv2d(width, channels_out, 1))
+                for _ in range(2 if head_id == "H02" else 4)
+            ])
 
     def forward(self, x: torch.Tensor, h: torch.Tensor) -> torch.Tensor:
         b = x.shape[0]
@@ -52,8 +82,19 @@ class TerrainNet(nn.Module):
         hh = torch.stack([torch.sin(ang), torch.cos(ang)], 1)[..., None, None].expand(b, 2, 17, 13)
         f = self.enc(torch.cat([x, hh], 1))
         f = F.grid_sample(f, self.grid.expand(b, -1, -1, -1), align_corners=True)
-        f = torch.cat([f, self.terrain.expand(b, -1, -1, -1), self.static.expand(b, -1, -1, -1)], 1)
-        return self.dec(f).permute(0, 2, 3, 1)
+        terrain = self.terrain.expand(b, -1, -1, -1)
+        if self.use_terrain_encoder:
+            terrain = self.terrain_encoder(terrain)
+        f = torch.cat([f, terrain, self.static.expand(b, -1, -1, -1)], 1)
+        if self.head_id == "H00":
+            output = self.dec(f)
+        elif self.head_id == "H01":
+            shared = self.shared_decoder(f)
+            output = torch.cat((self.head_rt(shared), self.head_uv(shared)), dim=1)
+        else:
+            heads = [decoder(f) for decoder in self.specialized_decoders]
+            output = torch.cat(heads, dim=1)
+        return output.permute(0, 2, 3, 1)
 
 
 def _compute_terrain_bundle(split: Split, terrain_set: str) -> tuple[np.ndarray, list[str]]:
@@ -162,14 +203,17 @@ class CNNTerrain(Model):
 
     def __init__(self, width: int = 64, epochs: int = 25, batch_size: int = 32,
                  lr: float = 2e-3, weight_decay: float = 1e-4, val_frac: float = 0.15,
-                 seed: int = 0, device: str = "auto", terrain_set: str = "terrain_morphology"):
+                 seed: int = 0, device: str = "auto", terrain_set: str = "terrain_morphology",
+                 head_id: str = "H00", terrain_encoder: bool = False):
         self.width, self.epochs, self.batch_size = int(width), int(epochs), int(batch_size)
         self.lr, self.weight_decay = float(lr), float(weight_decay)
         self.val_frac, self.seed, self.device = float(val_frac), int(seed), str(device)
         self.terrain_set = str(terrain_set)
+        self.head_id, self.terrain_encoder = str(head_id), bool(terrain_encoder)
         self.config = {"width": self.width, "epochs": self.epochs, "batch_size": self.batch_size,
                        "lr": self.lr, "weight_decay": self.weight_decay, "val_frac": self.val_frac,
-                       "seed": self.seed, "device": self.device, "terrain_set": self.terrain_set}
+                       "seed": self.seed, "device": self.device, "terrain_set": self.terrain_set,
+                       "head_id": self.head_id, "terrain_encoder": self.terrain_encoder}
 
     def _dev(self) -> str:
         return ("cuda" if torch.cuda.is_available() else "cpu") if self.device == "auto" else self.device
@@ -221,7 +265,8 @@ class CNNTerrain(Model):
         self.clim_ = climatology(Y, t)
         self.anom_sd_ = (Y - self.clim_[h]).std(axis=(0, 1, 2)).astype(np.float32) + 1e-6
         terrain, self.feature_names_ = _terrain_bundle(split, self.terrain_set)
-        self.net_ = TerrainNet(self.width, terrain).to(dev)
+        self.net_ = TerrainNet(self.width, terrain, head_id=self.head_id,
+                               terrain_encoder=self.terrain_encoder).to(dev)
         self._set_grid(split, dev)
 
         n = len(idx)
@@ -287,7 +332,8 @@ class CNNTerrain(Model):
         obj.feature_names_ = list(ckpt["feature_names"])
         state = ckpt["state_dict"]
         terrain = state["terrain"][0].cpu().numpy()
-        obj.net_ = TerrainNet(obj.width, terrain).to(obj._dev())
+        obj.net_ = TerrainNet(obj.width, terrain, head_id=obj.head_id,
+                              terrain_encoder=obj.terrain_encoder).to(obj._dev())
         obj.net_.load_state_dict(state)
         obj.mu_x_, obj.sd_x_ = ckpt["mu_x"], ckpt["sd_x"]
         obj.clim_, obj.anom_sd_ = ckpt["clim"], ckpt["anom_sd"]
