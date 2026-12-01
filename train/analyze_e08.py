@@ -17,7 +17,7 @@ from train.analyze_temporal_blends import (
 )
 from train.utils.data import climatology, hour_of_day, load_data, make_folds
 
-OUT = Path(os.environ.get("TERRAIN_PHASE_OUTPUT", PHASE_OUT))
+OUT = Path(os.environ.get("TERRAIN_PHASE_OUTPUT", PHASE_OUT)).resolve()
 MODELS = ("E05", "S06", "T01", "T06", "ST01", "ConvLSTM", "Conv3D", "H02", "H03", "L02")
 VARS = ("RH", "T", "U", "V")
 ALPHAS = (0.0, 0.001, 0.01, 0.05)
@@ -272,6 +272,22 @@ def run() -> dict:
                             "fit_f1_f2": gain})
         if step >= 4:
             break
+    greedy_anchor = np.eye(1, len(selected), 0).ravel()
+    greedy_weights = _fit(
+        {fold: moments[fold][:, selected][:, :, selected] for fold in ("F1", "F2")},
+        {fold: clim_mse[fold] for fold in ("F1", "F2")}, .01, greedy_anchor,
+    )
+    greedy_fit_score = float(np.mean([
+        _score(greedy_weights, moments[fold][:, selected][:, :, selected], clim_mse[fold])
+        for fold in ("F1", "F2")
+    ]))
+    greedy_f3_score = _score(greedy_weights, moments["F3"][:, selected][:, :, selected], clim_mse["F3"])
+    records.extend([
+        {"strategy": "E08_C_greedy", "candidate": "+".join(MODELS[i] for i in selected),
+         "alpha": .01, "fold": "F1_F2_fit", "score": greedy_fit_score},
+        {"strategy": "E08_C_greedy", "candidate": "+".join(MODELS[i] for i in selected),
+         "alpha": .01, "fold": "F3_diagnostic", "score": greedy_f3_score},
+    ])
 
     # E08-D: per-variable simplex fit, exact score objective, anchored to E05 or uniform.
     fitted_sets = {}
@@ -304,10 +320,12 @@ def run() -> dict:
     stable_order = np.argsort(-stable_support)
     reduced = [MODELS.index("E05")] + [int(i) for i in stable_order if MODELS[int(i)] != "E05"][:3]
     reduced_scores = {}
+    reduced_transfer_weights = {}
     for source, target in (("F1", "F2"), ("F2", "F1")):
         sub_m = moments[source][:, reduced][:, :, reduced]
         anchor = np.zeros(len(reduced)); anchor[0] = 1.0
         fitted = _fit(sub_m, clim_mse[source], .01, anchor)
+        reduced_transfer_weights[f"{source}_to_{target}"] = fitted
         reduced_scores[target] = _score(fitted, moments[target][:, reduced][:, :, reduced], clim_mse[target])
     reduced_weights = _fit(
         {fold: moments[fold][:, reduced][:, :, reduced] for fold in ("F1", "F2")},
@@ -324,8 +342,14 @@ def run() -> dict:
     result_frame.to_csv(OUT / "e08_candidate_results_private.csv", index=False)
     (OUT / "e08_greedy_path_private.json").write_text(json.dumps(greedy_rows, indent=2) + "\n", encoding="utf-8")
     (OUT / "e08_weights_private.json").write_text(json.dumps({
+        "e08_c": {"members": [MODELS[i] for i in selected],
+                  "alpha": .01, "weights_fit_F1_F2": greedy_weights.tolist(),
+                  "fit_f1_f2_score": greedy_fit_score,
+                  "f3_diagnostic_score": greedy_f3_score},
         "e08_d": {key: value.tolist() for key, value in fitted_sets.items()},
-        "e08_e": {"members": [MODELS[i] for i in reduced], "weights_fit_F1": reduced_weights.tolist(),
+        "e08_e": {"members": [MODELS[i] for i in reduced],
+                  "weights_fit_F1_F2": reduced_weights.tolist(),
+                  "weights_transfer": {key: value.tolist() for key, value in reduced_transfer_weights.items()},
                   "transfer_scores": reduced_scores, "f3_diagnostic_score": reduced_f3},
     }, indent=2) + "\n", encoding="utf-8")
 

@@ -52,6 +52,11 @@ DATA_HASHES = {
 }
 times = test_split.times.astype(str)
 time_hash = hashlib.sha256("\n".join(times).encode("utf-8")).hexdigest()
+if DEVICE == "cuda":
+    print(f"[device] CUDA available=True; device={torch.cuda.get_device_name(0)}; "
+          f"torch={torch.__version__}; cuda={torch.version.cuda}", flush=True)
+else:
+    print(f"[device] CUDA available={torch.cuda.is_available()}; device=CPU; torch={torch.__version__}", flush=True)
 
 
 def _identity(spec: dict, seed: int, config: dict) -> dict:
@@ -103,10 +108,15 @@ if MODE == "combine_saved_predictions" and not SAVE_INDIVIDUAL_PREDICTIONS:
 
 member_records = []
 architecture_means = []
+total_members = sum(len(seed_mapping[spec["id"]]) for spec in MODEL_SPECS)
+completed_members = 0
+run_started = time.perf_counter()
 for spec in MODEL_SPECS:
     model_id = spec["id"]
     seed_predictions = []
     for seed in seed_mapping[model_id]:
+        member_started = time.perf_counter()
+        print(f"[member {completed_members + 1}/{total_members}] {model_id} seed={seed} start", flush=True)
         config = dict(spec["config"])
         config.update(seed=int(seed), device=DEVICE, val_frac=0.0)
         identity = _identity(spec, seed, config)
@@ -157,12 +167,29 @@ for spec in MODEL_SPECS:
                     variables=np.array(VARIABLES),
                     manifest_json=np.array(json.dumps(manifest, sort_keys=True)),
                 )
+                print(f"[saved] prediction={output_path}", flush=True)
             if SAVE_PRIVATE_CHECKPOINTS:
-                model.save(RUN_DIR / f"{model_id}_seed{seed}.pt")
+                checkpoint_path = RUN_DIR / f"{model_id}_seed{seed}.pt"
+                model.save(checkpoint_path)
+                print(f"[saved] checkpoint={checkpoint_path}", flush=True)
             del model
         else:
             peak_vram_bytes = None
 
+        if cache_status == "reused":
+            print(f"[member {completed_members + 1}/{total_members}] {model_id} seed={seed} "
+                  f"reused saved predictions", flush=True)
+        else:
+            print(f"[member {completed_members + 1}/{total_members}] {model_id} seed={seed} "
+                  f"training finished fit_s={fit_seconds:.1f} "
+                  f"peak_vram_mib={None if peak_vram_bytes is None else round(peak_vram_bytes / 2**20, 1)}",
+                  flush=True)
+        if cache_status == "reused" and SAVE_INDIVIDUAL_PREDICTIONS:
+            print(f"[available] prediction={output_path}", flush=True)
+        completed_members += 1
+        print(f"[member {completed_members}/{total_members}] {model_id} seed={seed} done "
+              f"elapsed_s={time.perf_counter()-member_started:.1f} "
+              f"cumulative_s={time.perf_counter()-run_started:.1f}", flush=True)
         seed_predictions.append(prediction)
         member_records.append({
             "model_id": model_id,
@@ -182,6 +209,7 @@ if prediction.shape != (len(test_split), 70, 35, 4) or not np.isfinite(predictio
     raise ValueError("invalid combined prediction tensor")
 
 if SAVE_INDIVIDUAL_PREDICTIONS:
+    architecture_array = np.stack(architecture_means).astype(np.float32)
     means_manifest = {
         "schema_version": 1,
         "experiment": EXPERIMENT,
@@ -191,15 +219,32 @@ if SAVE_INDIVIDUAL_PREDICTIONS:
         "timestamp_sha256": time_hash,
         "variable_order": list(VARIABLES),
         "shape": list(architecture_means[0].shape),
+        "prediction_sha256": hashlib.sha256(
+            np.ascontiguousarray(architecture_array).tobytes()
+        ).hexdigest(),
     }
     np.savez_compressed(
         RUN_DIR / f"{EXPERIMENT}_architecture_seed_means.npz",
-        predictions=np.stack(architecture_means).astype(np.float32),
+        predictions=architecture_array,
         times=times,
         variables=np.array(VARIABLES),
         model_ids=np.array(MODEL_IDS),
         manifest_json=np.array(json.dumps(means_manifest, sort_keys=True)),
     )
+    if EXPERIMENT == "S06":
+        combined_manifest = {
+            "schema_version": 1, "experiment": "S06", "model_order": list(MODEL_IDS),
+            "seed_map": {key: list(value) for key, value in seed_mapping.items()},
+            "architecture_weights": weights.tolist(), "dataset_sha256": DATA_HASHES,
+            "timestamp_sha256": time_hash, "timestamp_count": len(times),
+            "variable_order": list(VARIABLES), "shape": list(prediction.shape),
+            "prediction_sha256": hashlib.sha256(np.ascontiguousarray(prediction).tobytes()).hexdigest(),
+        }
+        combined_path = RUN_DIR / "S06_combined_predictions.npz"
+        np.savez_compressed(combined_path, prediction=prediction, times=times,
+                            variables=np.array(VARIABLES),
+                            manifest_json=np.array(json.dumps(combined_manifest, sort_keys=True)))
+        print(f"[saved] combined_prediction={combined_path}", flush=True)
 
 parts = sample.id.astype(str).str.extract(r"^(\d{10})_(\d+)_(\d+)$")
 time_positions = {str(value): index for index, value in enumerate(times)}
@@ -220,6 +265,17 @@ if len(submission) != 646800 or not submission.id.is_unique:
 if not np.isfinite(submission.iloc[:, 1:].to_numpy()).all():
     raise ValueError("submission contains non-finite values")
 submission.to_csv(OUTPUT_CSV, index=False)
+csv_sha256 = _sha256_file(Path(OUTPUT_CSV))
+ids_sha256 = hashlib.sha256("\n".join(submission.id.astype(str)).encode("utf-8")).hexdigest()
+submission_sidecar = {
+    "schema_version": 1, "model_id": EXPERIMENT, "dataset_sha256": DATA_HASHES,
+    "variable_order": list(VARIABLES), "row_count": int(len(submission)),
+    "ids_sha256": ids_sha256, "submission_sha256": csv_sha256,
+}
+Path(OUTPUT_CSV + ".manifest.json").write_text(
+    json.dumps(submission_sidecar, indent=2, sort_keys=True), encoding="utf-8")
+print(f"[saved] submission={OUTPUT_CSV}; rows={len(submission)}", flush=True)
+print(f"[saved] submission_manifest={OUTPUT_CSV}.manifest.json", flush=True)
 
 run_manifest = {
     "schema_version": 1,

@@ -302,6 +302,9 @@ class CNNTerrain(Model):
                                            "validation_score": None if va_pos is None else float(score),
                                            "elapsed_seconds": time.time() - t0})
             log.info("%s %.1fs", msg, time.time() - t0)
+            print(f"[train] {self.__class__.__name__} epoch {ep}/{self.epochs} "
+                  f"loss={self.training_history_[-1]['loss']:.6f} "
+                  f"elapsed={self.training_history_[-1]['elapsed_seconds']:.1f}s", flush=True)
         if best_state is not None:
             self.net_.load_state_dict(best_state)
             self.best_internal_score_, self.best_epoch_ = float(best), int(best_epoch)

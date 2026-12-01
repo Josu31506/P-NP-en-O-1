@@ -216,6 +216,8 @@ class TerrainArchitectureModel(Model):
             log.info("%s epoch %d/%d loss=%.5f%s %.1fs", self.architecture_name, epoch,
                      self.epochs, record["loss"], "" if val_score is None else f" val={val_score:.5f}",
                      record["elapsed_seconds"])
+            print(f"[train] {self.architecture_name} epoch {epoch}/{self.epochs} "
+                  f"loss={record['loss']:.6f} elapsed={record['elapsed_seconds']:.1f}s", flush=True)
 
         if best_state is not None:
             self.net_.load_state_dict(best_state)

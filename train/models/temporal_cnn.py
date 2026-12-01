@@ -202,6 +202,9 @@ class TemporalCNN(Model):
             self.training_history_.append({"epoch": epoch, "loss": total / max(1, len(order)),
                                            "output_gradient_norms_RHTUV": (output_gradient_norms / max(1, n_batches)).tolist(),
                                            "elapsed_seconds": time.perf_counter() - started})
+            record = self.training_history_[-1]
+            print(f"[train] {self.__class__.__name__} seed={self.seed} epoch {epoch}/{self.epochs} "
+                  f"loss={record['loss']:.6f} elapsed={record['elapsed_seconds']:.1f}s", flush=True)
             if val_pos is not None:
                 pred = self._predict_windows(values[val_pos], available[val_pos], hours[val_pos])
                 score = float(1 - (rmse(pred, y[val_pos]) / rmse(self.clim_[hours[val_pos]], y[val_pos])).mean())
