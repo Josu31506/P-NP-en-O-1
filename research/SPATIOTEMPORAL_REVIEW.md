@@ -15,7 +15,7 @@ Esta revisión separa mecanismos descritos en las referencias de las adaptacione
 ## Principios de diseño derivados
 
 - Procesar secuencias en el dominio GFS pequeño limita memoria; el remuestreo geográfico y la incorporación del terreno siguen después del resumen temporal.
-- ConvGRU y ConvLSTM son candidatos para modelar evolución espacial, pero no se implementaron en la fase ejecutada.
+- ConvGRU se implementó como primera adaptación recurrente y se evaluó con una configuración; ConvLSTM sigue como candidato sin implementar.
 - Una CNN con canales concatenados es un control temporal menos complejo; su límite es que no impone recurrencia ni transición de estado.
 - La entrada debe respetar timestamps y disponibilidad en tiempo de inferencia. Un índice consecutivo no garantiza una hora de separación.
 - La secuencia no puede incluir objetivos WRF pasados. En una integración operativa, también hay que verificar hora de emisión, lead time y publicación efectiva de cada campo GFS.
