@@ -233,7 +233,12 @@ def run_finalists(args):
                 rows.append(row)
                 np.savez_compressed(arch_dir/f"pred_trial{item['trial_number']}_{fold_name}_seed{seed}.npz",
                                     prediction=pred.astype(np.float32), truth=split.Y[split.eval_indices],
-                                    times=split.times[split.eval_indices])
+                                    times=split.times[split.eval_indices],
+                                    model_id=np.asarray(args.architecture),
+                                    fold=np.asarray(fold_name),
+                                    seed=np.asarray(seed,dtype=np.int64),
+                                    trial_number=np.asarray(item["trial_number"],dtype=np.int64),
+                                    config_json=np.asarray(json.dumps(cfg,sort_keys=True)))
                 del model,pred; _cleanup()
     frame=pd.DataFrame(rows)
     frame.to_csv(arch_dir / "finalist_metrics.csv",index=False)

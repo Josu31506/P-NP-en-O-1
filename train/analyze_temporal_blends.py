@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +12,7 @@ from train.utils.data import climatology, load_data, make_folds
 from train.utils.metrics import evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "train" / "outputs" / "phase_6_1"
+OUT = Path(os.environ.get("TERRAIN_PHASE_OUTPUT", ROOT / "train" / "outputs" / "phase_6_1"))
 ENSEMBLE = ROOT / "train" / "outputs" / "terrain_ensemble"
 MULTISEED = ROOT / "train" / "outputs" / "multiseed_ensemble" / "predictions"
 SPATIO = ROOT / "train" / "outputs" / "spatiotemporal" / "predictions"
@@ -49,6 +50,20 @@ def _m2m3_path(model_id: str, fold: str) -> Path:
     raise FileNotFoundError(f"compatible seed-0 prediction missing for {model_id}/{fold}")
 
 
+def _extra_seed_path(model_id: str, fold: str, seed: int) -> Path:
+    """Resolve seed extensions, including archived HPO F3 finalists for M3/M4."""
+    standard = MULTISEED / f"{model_id}_{fold}_seed{seed}_predictions.npz"
+    if standard.is_file():
+        return standard
+    if fold == "F3" and model_id in {"M3", "M4"}:
+        architecture = "resnet" if model_id == "M3" else "transformer"
+        trial = 11 if model_id == "M3" else 17
+        path = ROOT / "train" / "outputs" / "advanced_terrain_hpo" / architecture / f"pred_trial{trial}_F3_seed{seed}.npz"
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f"seed-{seed} prediction missing for {model_id}/{fold}")
+
+
 def _read(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     with np.load(path, allow_pickle=False) as archive:
         prediction = archive["prediction"].astype(np.float32, copy=True)
@@ -62,7 +77,7 @@ def _read(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def _mean_seed0_plus_extra(model_id: str, fold: str, seeds: tuple[int, ...]):
-    paths = [_m2m3_path(model_id, fold)] + [MULTISEED / f"{model_id}_{fold}_seed{s}_predictions.npz" for s in seeds]
+    paths = [_m2m3_path(model_id, fold)] + [_extra_seed_path(model_id, fold, s) for s in seeds]
     bundles = [_read(path) for path in paths]
     first = bundles[0]
     for bundle in bundles[1:]:
@@ -77,9 +92,6 @@ def _base_prediction(variant: str, fold: str, frozen_weights: np.ndarray):
         "S05": {"M1": (1, 2), "M2": (1, 2), "M3": (), "M4": ()},
         "S06": {model: (1, 2) for model in MODEL_IDS},
     }[variant]
-    if fold == "F3":
-        # F3 extras were generated only for the CNN members; keep M3/M4 at seed 0.
-        seed_map = {**seed_map, "M3": (), "M4": ()}
     members = []
     reference = None
     for model in MODEL_IDS:
@@ -134,47 +146,43 @@ def run() -> pd.DataFrame:
         raise ValueError("frozen E05 coefficient matrix must be finite and 4 by 4")
     train, _ = load_data()
     fold_splits = {fold: split for fold, split in make_folds(train, ["F1", "F2", "F3"])}
-    # Cache predictions once per strategy/model/fold. F3 is diagnostic only.
-    cache = {}
-    for fold in fold_splits:
-        for base in BASE_VARIANTS:
-            bp, bt, btime = _base_prediction(base, fold, frozen_weights)
-            for temporal in TEMPORAL_VARIANTS:
-                tp, tt, ttime = _temporal_prediction(temporal, fold)
-                if not np.array_equal(bt, tt) or not np.array_equal(btime, ttime):
-                    raise ValueError(f"base/temporal alignment mismatch: {base}/{temporal}/{fold}")
-                cache[base, temporal, fold] = (bp, tp, bt, btime)
-
     rows = []
     for base in BASE_VARIANTS:
         for temporal in TEMPORAL_VARIANTS:
             for direction in ("temporal_transfer", "ensemble_transfer"):
-                score_by_alpha = {}
-                variable_score_by_alpha = {v: {} for v in range(4)}
                 fold_score_by_alpha = {fold: {} for fold in ("F1", "F2")}
                 variable_fold_score_by_alpha = {fold: {v: {} for v in range(4)} for fold in ("F1", "F2")}
-                for alpha in ALPHAS:
-                    fold_scores = []
-                    variable_scores = []
-                    for fold in ("F1", "F2"):
-                        bp, tp, truth, times = cache[base, temporal, fold]
+                for fold in ("F1", "F2"):
+                    bp, truth, times = _base_prediction(base, fold, frozen_weights)
+                    tp, tt, ttime = _temporal_prediction(temporal, fold)
+                    if not np.array_equal(truth, tt) or not np.array_equal(times, ttime):
+                        raise ValueError(f"base/temporal alignment mismatch: {base}/{temporal}/{fold}")
+                    for alpha in ALPHAS:
                         pred = ((1-alpha)*bp + alpha*tp if direction == "temporal_transfer"
                                 else (1-alpha)*tp + alpha*bp)
                         metrics = _score(pred, truth, times, fold_splits[fold])
-                        fold_scores.append(float(metrics["score"]))
-                        variable_scores.append(metrics["rmse"])
                         fold_score_by_alpha[fold][alpha] = float(metrics["score"])
                         for variable, key in enumerate(("RH", "T", "U", "V")):
                             variable_fold_score_by_alpha[fold][variable][alpha] = float(metrics["rmse"][key])
-                    score_by_alpha[alpha] = float(np.mean(fold_scores))
-                    for variable, key in enumerate(("RH", "T", "U", "V")):
-                        variable_score_by_alpha[variable][alpha] = float(np.mean([m[key] for m in variable_scores]))
-                    for fold, score in zip(("F1", "F2"), fold_scores):
+                    del bp, tp, pred, truth, times
+                score_by_alpha = {alpha: float(np.mean([fold_score_by_alpha[f][alpha] for f in ("F1", "F2")]))
+                                  for alpha in ALPHAS}
+                variable_score_by_alpha = {
+                    variable: {alpha: float(np.mean([variable_fold_score_by_alpha[f][variable][alpha]
+                                                     for f in ("F1", "F2")])) for alpha in ALPHAS}
+                    for variable in range(4)
+                }
+                for fold in ("F1", "F2"):
+                    for alpha in ALPHAS:
                         rows.append({"base": base, "temporal": temporal, "direction": direction,
-                                     "alpha": alpha, "fold": fold, "selection": "grid_candidate", "score_3h": score})
+                                     "alpha": alpha, "fold": fold, "selection": "grid_candidate",
+                                     "score_3h": fold_score_by_alpha[fold][alpha]})
                 for source_fold, target_fold in (("F1", "F2"), ("F2", "F1")):
                     transfer_alpha = max(ALPHAS, key=fold_score_by_alpha[source_fold].get)
-                    bp, tp, truth, times = cache[base, temporal, target_fold]
+                    bp, truth, times = _base_prediction(base, target_fold, frozen_weights)
+                    tp, tt, ttime = _temporal_prediction(temporal, target_fold)
+                    if not np.array_equal(truth, tt) or not np.array_equal(times, ttime):
+                        raise ValueError(f"base/temporal alignment mismatch: {base}/{temporal}/{target_fold}")
                     transfer_pred = ((1-transfer_alpha)*bp + transfer_alpha*tp if direction == "temporal_transfer"
                                      else (1-transfer_alpha)*tp + transfer_alpha*bp)
                     transfer_metrics = _score(transfer_pred, truth, times, fold_splits[target_fold])
@@ -192,17 +200,19 @@ def run() -> pd.DataFrame:
                                  "alpha": json.dumps(variable_transfer), "fold": target_fold,
                                  "selection": f"per_variable_transfer_{source_fold}_to_{target_fold}",
                                  "score_3h": float(variable_metrics["score"])})
+                    del bp, tp, pred, variable_pred, truth, times
                 best_alpha = max(ALPHAS, key=score_by_alpha.get)
-                for fold in ("F3",):
-                    bp, tp, truth, times = cache[base, temporal, fold]
-                    pred = ((1-best_alpha)*bp + best_alpha*tp if direction == "temporal_transfer"
-                            else (1-best_alpha)*tp + best_alpha*bp)
-                    metrics = _score(pred, truth, times, fold_splits[fold])
-                    rows.append({"base": base, "temporal": temporal, "direction": direction,
-                                 "alpha": best_alpha, "fold": fold, "selection": "frozen_F1_F2_choice_diagnostic_F3",
-                                 "score_3h": float(metrics["score"])})
                 variable_alpha = [max(ALPHAS, key=variable_score_by_alpha[v].get) for v in range(4)]
-                bp, tp, truth, times = cache[base, temporal, "F3"]
+                bp, truth, times = _base_prediction(base, "F3", frozen_weights)
+                tp, tt, ttime = _temporal_prediction(temporal, "F3")
+                if not np.array_equal(truth, tt) or not np.array_equal(times, ttime):
+                    raise ValueError(f"base/temporal alignment mismatch: {base}/{temporal}/F3")
+                pred = ((1-best_alpha)*bp + best_alpha*tp if direction == "temporal_transfer"
+                        else (1-best_alpha)*tp + best_alpha*bp)
+                metrics = _score(pred, truth, times, fold_splits["F3"])
+                rows.append({"base": base, "temporal": temporal, "direction": direction,
+                             "alpha": best_alpha, "fold": "F3", "selection": "frozen_F1_F2_choice_diagnostic_F3",
+                             "score_3h": float(metrics["score"])})
                 if direction == "temporal_transfer":
                     pred = bp * (1-np.asarray(variable_alpha))[None, None, None, :] + tp * np.asarray(variable_alpha)[None, None, None, :]
                 else:
@@ -211,6 +221,7 @@ def run() -> pd.DataFrame:
                 rows.append({"base": base, "temporal": temporal, "direction": direction,
                              "alpha": json.dumps(variable_alpha), "fold": "F3", "selection": "per_variable_F1_F2_choice_diagnostic_F3",
                              "score_3h": float(metrics["score"])})
+                del bp, tp, pred, truth, times
     result = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
     result.to_csv(OUT / "temporal_blend_grid.csv", index=False)

@@ -9,7 +9,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 from train.analyze_temporal_blends import (
-    ENSEMBLE, MULTISEED, OUT, SPATIO, TEMPORAL_WINDOWS, _m2m3_path, _read,
+    ENSEMBLE, MULTISEED, OUT, SPATIO, TEMPORAL_WINDOWS, _extra_seed_path, _m2m3_path, _read,
 )
 from train.utils.data import hour_of_day, load_data, make_folds
 
@@ -25,11 +25,9 @@ def _member_predictions(base: str, fold: str):
         "S05": {"M1": (1, 2), "M2": (1, 2), "M3": (), "M4": ()},
         "S06": {model: (1, 2) for model in MODEL_IDS},
     }[base]
-    if fold == "F3":
-        seed_map = {**seed_map, "M3": (), "M4": ()}
     members, truth, times = [], None, None
     for model in MODEL_IDS:
-        paths = [_m2m3_path(model, fold)] + [MULTISEED / f"{model}_{fold}_seed{seed}_predictions.npz"
+        paths = [_m2m3_path(model, fold)] + [_extra_seed_path(model, fold, seed)
                                              for seed in seed_map[model]]
         bundles = [_read(path) for path in paths]
         if any(not np.array_equal(bundle[1], bundles[0][1]) or
@@ -115,24 +113,24 @@ def run():
         from train.utils.data import climatology
         clim = climatology(split.Y_train, split.times_train)
         fold_data[fold] = (split, clim)
-    predictions = {}
     moments, clim_mse = {}, {}
     for base in BASE_VARIANTS:
         for temporal in TEMPORALS:
             key = f"{base}+{temporal}"
-            predictions[key] = {}
             for fold in ("F1", "F2", "F3"):
                 base_members, truth, times = _member_predictions(base, fold)
                 temporal_pred, temporal_truth, temporal_times = _temporal(temporal, fold)
                 if not np.array_equal(truth, temporal_truth) or not np.array_equal(times, temporal_times):
                     raise ValueError(f"blend alignment mismatch for {key}/{fold}")
                 members = [*base_members, temporal_pred]
-                predictions[key][fold] = (members, truth, times)
                 _, clim = fold_data[fold]
                 moments[key, fold], clim_mse[key, fold] = _moments(members, truth, times, clim)
+                del base_members, temporal_pred, members, truth, times
 
     result_rows, private_weights = [], {}
-    for key, folds in predictions.items():
+    for base in BASE_VARIANTS:
+      for temporal in TEMPORALS:
+        key = f"{base}+{temporal}"
         fit_moments = {fold: moments[key, fold] for fold in ("F1", "F2")}
         fit_clim = {fold: clim_mse[key, fold] for fold in ("F1", "F2")}
         for alpha in ALPHAS:
