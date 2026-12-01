@@ -15,6 +15,8 @@ F1/F2 ya participaron en HPO y selección del ensemble; F3 es diagnóstico y no 
 
 Las correlaciones de error entre semillas y arquitecturas son altas (aprox. 0.90–0.98 por variable). El promedio reduce algo de varianza, pero el beneficio observado no justifica aún elevar el costo de inferencia ni reemplazar E05. No se extendió a cinco semillas.
 
+La suite de `train/tests` en esta rama terminó con **54 passed**, 1 advertencia de Optuna por el evaluador PedANOVA experimental; `git diff --check` no reportó errores. Las pruebas de bundles realizan importaciones reales dentro de un directorio aislado.
+
 Mediciones CUDA locales: M1 ~11–19 s/fit y ~0.86 GB VRAM; M2 ~65–162 s y ~1.34 GB; M3 ~38–61 s y ~0.47 GB; M4 ~68–115 s y ~0.82 GB. Inferencia por fold tomó ~0.17–0.27 s. Los tiempos dependen del fold/configuración y no incluyen una evaluación operativa de latencia. Los datos, predicciones y manifiestos están excluidos de Git bajo `train/outputs/`.
 
 Comandos:
