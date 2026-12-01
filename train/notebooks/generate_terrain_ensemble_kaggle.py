@@ -3,11 +3,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-# Do not overwrite the notebook which may already be running on Kaggle.
-NOTEBOOK=Path(__file__).resolve().parent/"terrain_ensemble_kaggle_v2.ipynb"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from train.notebooks.bundle_support import load_bundled_sources
+
+NOTEBOOKS=(Path(__file__).resolve().parent/"terrain_ensemble_kaggle.ipynb",
+           Path(__file__).resolve().parent/"terrain_ensemble_kaggle_v2.ipynb")
 SOURCES=(
  "feature_engineering/__init__.py","feature_engineering/config.py",
  "feature_engineering/terrain_features.py","feature_engineering/landform_classifier.py",
@@ -56,8 +61,8 @@ def main():
     # Never embed local fitted coefficients or predictions in a public notebook.
     # Users may supply their own reviewed, authorized weights in the config cell.
     model_weights=[0.25,0.25,0.25,0.25]
-    sources={rel:(ROOT/rel).read_text(encoding="utf-8") for rel in SOURCES}
-    config="""# Configuration cell � choose one mode and review model weights/configs
+    sources=load_bundled_sources(ROOT, SOURCES)
+    config="""# Configuration cell — choose one mode and review model weights/configs
 MODE = "combine_submissions"  # combine_submissions | train_standalone
 INPUT_SUBMISSIONS = ["/kaggle/input/submission-a/submission.csv", "/kaggle/input/submission-b/submission.csv"]
 ENSEMBLE_WEIGHTS = [0.5, 0.5]  # shared OR shape (4, number_of_submissions), order RH,T,U,V
@@ -164,7 +169,9 @@ else: raise ValueError(f"Unknown MODE={MODE}")
     ]
     doc={"cells":cells,"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"},
          "language_info":{"name":"python"}},"nbformat":4,"nbformat_minor":5}
-    NOTEBOOK.write_text(json.dumps(doc,indent=1,ensure_ascii=False)+"\n",encoding="utf-8")
-    print("Wrote",NOTEBOOK)
+    rendered=json.dumps(doc,indent=1,ensure_ascii=False)+"\n"
+    for notebook in NOTEBOOKS:
+        notebook.write_text(rendered,encoding="utf-8")
+        print("Wrote",notebook)
 
 if __name__=="__main__": main()
