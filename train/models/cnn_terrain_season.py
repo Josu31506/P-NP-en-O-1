@@ -67,6 +67,8 @@ class Net(nn.Module):
 class CNNTerrainSeason(CNNTerrain):
     """Mismos hiperparámetros que `CNN`; entrada enriquecida."""
 
+    PROGRESS_NAME = "cnn_terrain_season"
+
     def _time_features(self, times: np.ndarray) -> np.ndarray:
         return np.concatenate(
             [super()._time_features(times), dayofyear_features(times)], 1

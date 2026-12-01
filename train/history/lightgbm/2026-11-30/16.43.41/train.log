@@ -1,0 +1,4 @@
+2026-11-30 16:43:41 INFO  run=2026-11-30/16.43.41 model=lightgbm seed=0
+2026-11-30 16:43:41 INFO  config={"colsample_bytree": 0.85, "epochs": 200, "learning_rate": 0.05, "max_samples": 250000, "min_child_samples": 100, "n_jobs": -1, "num_leaves": 31, "reg_lambda": 1.0, "seed": 0}
+2026-11-30 16:43:41 INFO  folds=['F1', 'F2', 'F3'] git=b19754c
+2026-11-30 16:43:41 INFO  F1 train=903 val=617 train=2024021800..2024033121 val=2024040100..2024043023

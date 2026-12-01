@@ -22,6 +22,8 @@ from train.utils.data import VARS, Split
 
 
 class VAEPerVar(Model):
+    PROGRESS_NAME = "vae_per_var"
+
     def __init__(
         self,
         width: int = 32,
@@ -86,6 +88,8 @@ class VAEPerVar(Model):
         self.models_: list[VAE] = []
         for i, var in enumerate(VARS):
             model = self._new_var_model(i)
+            model._progress_model = self.PROGRESS_NAME
+            model._progress_variable = var
             one_var_split = replace(split, Y=split.Y[..., i:i + 1])
             model.fit(one_var_split)
             self.models_.append(model)

@@ -23,4 +23,6 @@ venv/
 # Claves y entorno
 .env
 .agents
+pred.npy
 kaggle.json
+diagnostics.md

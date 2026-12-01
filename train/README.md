@@ -43,6 +43,18 @@ python -m train.run_train --model cnn --set epochs=1 --set width=16 --folds F1 -
 # Modelo trivial para comprobar que el pipeline da score ~0
 python -m train.run_train --model climatology --note sanity
 
+# LightGBM por variable: aprende la corrección espacial/temporal sobre GFS interpolado
+python -m train.run_train --model lightgbm --note "lightgbm-residual"
+
+# ConvLSTM: procesa t-2, t-1 y t como secuencia recurrente
+python -m train.run_train --model convlstm --note "convlstm-temporal"
+
+# Fourier Neural Operator condicionado por coordenadas y DEM
+python -m train.run_train --model fno --note "fno-dem"
+
+# Validar aparte en el bloque inmediatamente anterior al test
+python -m train.run_train --model lightgbm --folds F4 --note "lightgbm-f4"
+
 # Entrenar con todo el train y generar train/submission.csv
 python -m train.run_test --model cnn
 
@@ -56,7 +68,7 @@ python -m train.run_test --model cnn --out /tmp/submission.csv --no-publish
 python -m train.run_train --model cnn --save-preds --note "diagnóstico"
 ```
 
-`--save-preds` agrega `F*/pred.npy` al directorio de la corrida. El pipeline no consume esos archivos para seleccionar un modelo; quedan como artefactos de la corrida para análisis externo.
+Por defecto, una corrida **no guarda las predicciones**: conserva las métricas, configuración y logs. `--save-preds` es una opción explícita que agrega `F*/pred.npy` al directorio local de esa corrida para análisis externo; el pipeline no los consume para seleccionar un modelo. Esos arrays pueden ocupar mucho espacio y no se versionan en Git. Los comandos anteriores que incluyen `--save-preds` lo hacen de forma intencional para diagnóstico.
 
 ## Contrato de un modelo
 
@@ -84,11 +96,33 @@ MODELS = {
     "vae": VAE,           # VAE condicional puro: latente por celda GFS + DEM
     "vae_cnn": VAECNN,    # experimento anterior: VAE sobre Y + CNN GFS->latente
     "vae_per_var": VAEPerVar,  # cuatro VAE independientes, una por variable
+    "lightgbm": LightGBMDownscaler,  # GBDT por variable sobre residuo de GFS interpolado
+    "convlstm": ConvLSTM,  # ConvLSTM sobre la secuencia t-2, t-1, t
+    "fno": FNO,  # Fourier Neural Operator condicionado por DEM y coordenadas
     "mimodelo": MiModelo,
 }
 ```
 
 El runner no conoce las arquitecturas: solo pide `MODELS[nombre]`.
+
+`lightgbm` usa un regresor por variable. Cada árbol recibe valores de las cuatro
+variables GFS en las cuatro esquinas coarse que rodean cada celda WRF, sus
+interpolaciones bilineales en los tres tiempos, tendencias temporales, relieve,
+coordenadas y fase del año. Predice el residuo respecto a GFS interpolado. Para
+limitar memoria, entrena con hasta 250 000 pares hora-celda muestreados; se puede
+ajustar con `--set max_samples=...`. Requiere `lightgbm` (incluido en
+`requirements.txt`).
+
+`convlstm` procesa los tres pasos horarios en orden mediante una celda recurrente
+con convoluciones; reutiliza la normalización, selección de épocas y decoder
+espacial condicionado por DEM de la CNN. `fno` aplica bloques espectrales en la
+grilla GFS e incluye hora, coordenadas y DEM antes del operador, además de
+condicionar el decoder WRF con relieve y coordenadas. Ambos usan el mismo
+entrenamiento y métrica del runner.
+
+El progreso de entrenamiento usa líneas con campos consistentes: modelo,
+variable, etapa, iteración, pérdida, score de validación y tiempo transcurrido.
+Los campos que no aplican a un modelo o etapa se omiten.
 
 ## Folds
 

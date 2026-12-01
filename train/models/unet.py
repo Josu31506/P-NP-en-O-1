@@ -23,6 +23,7 @@ import torch.nn.functional as F
 from train.utils.data import Split, hour_of_day, make_windows
 from train.utils.metrics import climatology, rmse
 from train.models.base import Model
+from train.utils.common import log_fit_progress
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +92,8 @@ class UNet(nn.Module):
 
 
 class UNetModel(Model):
+    PROGRESS_NAME = "unet"
+
     def __init__(
         self,
         width: int = 32,
@@ -251,19 +254,27 @@ class UNetModel(Model):
                 sched.step()
                 updates += 1
                 total += float(loss.item()) * len(b)
-            msg = f"epoch {ep:02d}/{self.epochs} loss={total / max(1, len(order)):.4f}"
+            val_score = None
             if va_pos is not None:
                 sc = self._internal_score(
                     W[va_pos], Y[va_pos], h[va_pos],
                     clim=val_clim, anom_sd=val_sd,
                 )
-                msg += f" val={sc:.4f}"
+                val_score = sc
                 if sc > best:
                     best = sc
                     best_epoch = ep
                     best_state = {k: v.detach().clone() for k, v in self.net_.state_dict().items()}
-            msg += f" {time.time() - t0:.1f}s"
-            log.info(msg)
+            log_fit_progress(
+                log,
+                model=self.PROGRESS_NAME,
+                stage="fit",
+                iteration=ep,
+                total_iterations=self.epochs,
+                loss=total / max(1, len(order)),
+                val_score=val_score,
+                elapsed_s=time.time() - t0,
+            )
 
         if best_state is not None:
             self.net_.load_state_dict(best_state)

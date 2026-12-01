@@ -1,0 +1,27 @@
+{
+  "model": "fno",
+  "class": "train.models.fno.FNO",
+  "config": {
+    "width": 32,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "modes_x": 8,
+    "modes_y": 6,
+    "spectral_layers": 4
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "fno-dem",
+  "git_commit": "b19754c",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-11-30T17:16:52"
+}

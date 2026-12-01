@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-11-30,2026-11-30/16.59.50,train/submission.csv,0.44040,Prueba utilizando ConvLSTM; ajustado con todo el train usando 10 epochs; score local pooled F1-F3 0.2703 y F4 0.3293

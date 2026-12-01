@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import inspect
 import json
+import logging
 import math
 import subprocess
 from pathlib import Path
@@ -26,6 +27,38 @@ RUNS_FIELDS = [
     "bias_RH", "bias_T", "bias_U", "bias_V",
     "duration_s", "seed", "git_commit", "note",
 ]
+
+
+def log_fit_progress(
+    logger: logging.Logger,
+    *,
+    model: str,
+    stage: str,
+    iteration: int,
+    total_iterations: int,
+    variable: str = "all",
+    loss: float | None = None,
+    val_score: float | None = None,
+    elapsed_s: float | None = None,
+    samples: int | None = None,
+) -> None:
+    """Emite progreso de entrenamiento con campos y orden consistentes."""
+    fields = [
+        "train",
+        f"model={model}",
+        f"variable={variable}",
+        f"stage={stage}",
+        f"iteration={iteration:02d}/{total_iterations:02d}",
+    ]
+    if loss is not None:
+        fields.append(f"loss={loss:.4f}")
+    if val_score is not None:
+        fields.append(f"val_score={val_score:.4f}")
+    if samples is not None:
+        fields.append(f"samples={samples}")
+    if elapsed_s is not None:
+        fields.append(f"elapsed={elapsed_s:.1f}s")
+    logger.info(" ".join(fields))
 
 
 def coerce(value: str):

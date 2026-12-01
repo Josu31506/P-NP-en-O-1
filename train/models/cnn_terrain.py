@@ -155,6 +155,8 @@ class Net(nn.Module):
 class CNNTerrain(CNN):
     """CNN con relieve derivado; mismos hiperparámetros que `CNN`."""
 
+    PROGRESS_NAME = "cnn_terrain"
+
     def _make_net(self) -> Net:
         return Net(self.width)
 
