@@ -1,4 +1,4 @@
-"""P00-P08 screening for causal physics-guided input features (private outputs)."""
+"""P00-P10 screening for causal physics-guided input features (private outputs)."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +21,8 @@ OUT=ROOT/"train/outputs/physics_guided_screen"
 GROUPS={"P00":"none","P01":"wind","P02":"thermodynamic",
         "P03":"gradients_advection","P04":"temporal",
         "P05":"wind_thermodynamic","P06":"wind_gradients",
-        "P07":"thermodynamic_gradients","P08":"full"}
+        "P07":"thermodynamic_gradients","P08":"full",
+        "P09":"orographic","P10":"full_orographic"}
 
 
 def run(groups, folds, epochs, seed, device, output_dir):
@@ -45,7 +46,10 @@ def run(groups, folds, epochs, seed, device, output_dir):
             row={"group":group,"dynamic_features":feature_set,"fold":fold,"seed":seed,
                  "score_3h":h3["score"],"score":all_metrics["score"],"fit_seconds":fit_s,
                  "predict_seconds":predict_s,"peak_vram_bytes":torch.cuda.max_memory_allocated() if device=="cuda" else None,
-                 "feature_count":len(model.dynamic_feature_names_),"config":json.dumps(model.config,sort_keys=True)}
+                 "dynamic_feature_count":len(model.dynamic_feature_names_),
+                 "orographic_feature_count":len(model.orographic_feature_names_),
+                 "feature_count":len(model.dynamic_feature_names_)+len(model.orographic_feature_names_),
+                 "config":json.dumps(model.config,sort_keys=True)}
             for k,v in h3["rmse"].items(): row[f"rmse_3h_{k}"]=v
             rows.append(row)
             np.savez_compressed(output_dir/f"{group}_{fold}_seed{seed}_predictions.npz",
