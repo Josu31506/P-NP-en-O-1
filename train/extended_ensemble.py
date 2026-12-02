@@ -84,6 +84,28 @@ def blend_predictions(s06: np.ndarray, st01: np.ndarray,
     return ((1.0 - a) * first.astype(np.float64) + a * second.astype(np.float64)).astype(np.float32)
 
 
+def blend_three_predictions(s06: np.ndarray, st01: np.ndarray, h03: np.ndarray,
+                            st01_alpha: float | list[float] | np.ndarray = 0.30,
+                            h03_alpha: float | list[float] | np.ndarray = 0.0) -> np.ndarray:
+    """Blend S06, ST01 and optional H03 predictions in RH,T,U,V order.
+
+    The residual S06 weight is ``1 - st01_alpha - h03_alpha`` for each variable.
+    This function contains no experiment-specific coefficients.
+    """
+    first, second, third = (np.asarray(value, dtype=np.float32) for value in (s06, st01, h03))
+    if first.shape != second.shape or first.shape != third.shape or first.ndim != 4 or first.shape[-1] != 4:
+        raise ValueError("S06, ST01 and H03 tensors must share shape (time,70,35,4)")
+    if first.shape[1:3] != GRID_SHAPE or not all(np.isfinite(value).all() for value in (first, second, third)):
+        raise ValueError("three-member predictions must be finite on the 70x35 grid")
+    ta, ha = validate_alpha(st01_alpha), validate_alpha(h03_alpha)
+    if np.any(ta + ha > 1.0 + 1e-12):
+        raise ValueError("ST01 and H03 weights must sum to at most one for every variable")
+    sa = 1.0 - ta - ha
+    return (sa[None, None, None, :] * first.astype(np.float64)
+            + ta[None, None, None, :] * second.astype(np.float64)
+            + ha[None, None, None, :] * third.astype(np.float64)).astype(np.float32)
+
+
 def _read_manifest(archive) -> dict:
     if "manifest_json" not in archive.files:
         raise ValueError("prediction artifact has no manifest_json; provenance cannot be verified")
@@ -152,6 +174,21 @@ def load_combined_npz(path: str | Path, expected_dataset: dict[str, str],
         manifest = _read_manifest(archive)
         if manifest.get("experiment") != "S06":
             raise ValueError("combined prediction artifact is not an S06 run")
+        return _validate_common(archive["prediction"], archive["times"],
+                                archive["variables"].astype(str).tolist(), manifest,
+                                expected_dataset, expected_times)
+
+
+def load_model_prediction_npz(path: str | Path, expected_model_id: str, expected_seed: int,
+                              expected_dataset: dict[str, str], expected_times: np.ndarray) -> np.ndarray:
+    """Load a manifested individual model prediction such as H03."""
+    with np.load(path, allow_pickle=False) as archive:
+        required = {"prediction", "times", "variables"}
+        if not required.issubset(archive.files):
+            raise ValueError(f"model prediction NPZ missing {sorted(required - set(archive.files))}")
+        manifest = _read_manifest(archive)
+        if manifest.get("model_id") != expected_model_id or int(manifest.get("seed", -1)) != int(expected_seed):
+            raise ValueError("model prediction identity or seed mismatch")
         return _validate_common(archive["prediction"], archive["times"],
                                 archive["variables"].astype(str).tolist(), manifest,
                                 expected_dataset, expected_times)

@@ -15,9 +15,11 @@ from train.extended_ensemble import (
     VARIABLES,
     array_sha256,
     blend_predictions,
+    blend_three_predictions,
     blend_submissions,
     build_submission,
     load_combined_npz,
+    load_model_prediction_npz,
     load_submission_csv,
     timestamp_sha256,
 )
@@ -68,6 +70,20 @@ def test_blend_rejects_nonfinite_and_misaligned_arrays():
         blend_predictions(a, b[:, :69])
 
 
+def test_three_member_blend_supports_scalar_and_variable_weights():
+    s06 = np.zeros((2, 70, 35, 4), dtype=np.float32)
+    st01 = np.ones_like(s06)
+    h03 = np.full_like(s06, 2.0)
+    out = blend_three_predictions(s06, st01, h03, st01_alpha=0.30, h03_alpha=0.25)
+    assert np.allclose(out, 0.8)
+    alphas = [0.1, 0.2, 0.3, 0.4]
+    h_alphas = [0.2, 0.2, 0.1, 0.1]
+    out = blend_three_predictions(s06, st01, h03, alphas, h_alphas)
+    assert np.allclose(out[0, 0, 0], np.asarray(alphas) + 2 * np.asarray(h_alphas))
+    with pytest.raises(ValueError, match="sum to at most one"):
+        blend_three_predictions(s06, st01, h03, 0.8, 0.3)
+
+
 def test_combined_npz_validates_identity_and_checksum(tmp_path: Path):
     times = np.asarray(["2020010100", "2020010103"])
     p = np.zeros((2, 70, 35, 4), dtype=np.float32)
@@ -105,6 +121,28 @@ def test_combined_npz_rejects_tampered_configuration_or_artifact_id(tmp_path: Pa
     np.savez_compressed(path, **arrays, manifest_json=np.asarray(json.dumps(manifest)))
     with pytest.raises(ValueError, match="configuration checksum"):
         load_combined_npz(path, _dataset(), times)
+
+
+def test_individual_model_npz_checks_manifest_identity_and_payload(tmp_path: Path):
+    times = np.asarray(["2020010100", "2020010103"])
+    prediction = np.full((2, 70, 35, 4), 0.125, dtype=np.float32)
+    manifest = {"schema_version": 1, "model_id": "H03", "seed": 0,
+                "dataset_sha256": _dataset(), "timestamp_count": len(times),
+                "timestamp_sha256": timestamp_sha256(times),
+                "variable_order": list(VARIABLES), "shape": list(prediction.shape),
+                "dtype": str(prediction.dtype), "prediction_sha256": array_sha256(prediction)}
+    path = tmp_path / "h03.npz"
+    np.savez_compressed(path, prediction=prediction, times=times,
+                        variables=np.asarray(VARIABLES), manifest_json=np.asarray(json.dumps(manifest)))
+    loaded = load_model_prediction_npz(path, "H03", 0, _dataset(), times)
+    assert np.array_equal(loaded, prediction)
+    with pytest.raises(ValueError, match="identity or seed"):
+        load_model_prediction_npz(path, "H03", 1, _dataset(), times)
+    with pytest.raises(ValueError, match="payload checksum"):
+        tampered = prediction.copy(); tampered[0, 0, 0, 0] = 3
+        np.savez_compressed(path, prediction=tampered, times=times,
+                            variables=np.asarray(VARIABLES), manifest_json=np.asarray(json.dumps(manifest)))
+        load_model_prediction_npz(path, "H03", 0, _dataset(), times)
 
 
 def test_submission_builder_preserves_official_order_and_rounds_only_output():

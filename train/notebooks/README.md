@@ -44,6 +44,23 @@ They embed the required Python modules, use only the official competition
 files attached as Kaggle input, do not clone the repository or access the
 network, and write private artifacts under `/kaggle/working/`.
 
+## Phase 7 recurrent ensemble
+
+The Phase 7 standalone notebooks support the frozen baseline and optional H03 addition:
+
+- [`terrain_h03_kaggle.ipynb`](terrain_h03_kaggle.ipynb) trains the selected H03 specialist from the attached official data, validates the exact sample row order, and can save a provenance-checked raw prediction NPZ for private reuse.
+- [`optimized_ensemble_kaggle.ipynb`](optimized_ensemble_kaggle.ipynb) combines existing S06 and ST01 predictions without re-training. It can optionally combine a raw H03 NPZ produced by the first notebook.
+- [`convgru_terrain_kaggle.ipynb`](convgru_terrain_kaggle.ipynb) remains the frozen ST01 control notebook; no new ConvGRU HPO configuration was selected for Kaggle based on the local study.
+
+All ensemble coefficients other than the previously frozen E08-B default alpha of 0.30 must be supplied through a private Kaggle input JSON. Do not add that JSON, prediction NPZ files, checkpoints, datasets, or private validation results to Git. The H03 notebook's raw prediction and all manifests remain in the private Kaggle working directory. Neither notebook reports or predicts a Kaggle score; only a real Kaggle submission can establish one.
+
+Regenerate the checked-in Phase 7 notebooks from source with:
+
+```powershell
+.\.venv\Scripts\python.exe -m train.notebooks.generate_terrain_h03_kaggle
+.\.venv\Scripts\python.exe -m train.notebooks.generate_optimized_ensemble_kaggle
+```
+
 ## Feature sets
 
 | Set | Channels | Decoder input at width 64 |

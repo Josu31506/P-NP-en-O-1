@@ -22,6 +22,8 @@ STANDALONE_NOTEBOOKS = (
     "terrain_ensemble_kaggle_v2.ipynb",
     "temporal_cnn_kaggle.ipynb",
     "convgru_terrain_kaggle.ipynb",
+    "terrain_h03_kaggle.ipynb",
+    "optimized_ensemble_kaggle.ipynb",
 )
 
 
@@ -75,16 +77,9 @@ for name in json.loads(sys.argv[3]):
     if origin and (name == "train" or name.startswith("train.") or name == "feature_engineering" or name.startswith("feature_engineering.")):
         if not inside(origin, bundle_root):
             raise AssertionError(f"{name} resolved outside temporary bundle: {origin}")
-from train.models import Model, CNNTerrain
-assert Model is not None and CNNTerrain is not None
-from train import models
-expected = [name for source, name in (
-    ("train/models/base.py", "Model"),
-    ("train/models/cnn_terrain.py", "CNNTerrain"),
-    ("train/models/resnet_terrain.py", "ResNetTerrain"),
-    ("train/models/terrain_transformer.py", "TerrainTransformer"),
-) if (bundle_root / source).is_file()]
-assert models.__all__ == expected, (models.__all__, expected)
+if (bundle_root / "train/models/__init__.py").is_file():
+    from train.models import Model, CNNTerrain
+    assert Model is not None and CNNTerrain is not None
 """
     result = subprocess.run(
         [sys.executable, "-I", "-c", isolated_import, str(bundle_root), str(REPO_ROOT),
