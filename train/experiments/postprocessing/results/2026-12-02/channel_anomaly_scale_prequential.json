@@ -1,0 +1,836 @@
+{
+  "method": "prequential_per_channel_anomaly_scale",
+  "created_at": "2026-12-02T23:11:36",
+  "models_trained": false,
+  "test_predictions_used": false,
+  "submission_created": false,
+  "metric": "Per-channel 3-hour score = 1 - RMSE(pred, truth) / RMSE(train climatology, truth).",
+  "fold_protocol": {
+    "F2": {
+      "scale_fit_folds": [
+        "F1"
+      ],
+      "held_out_fold": "F2"
+    },
+    "F3": {
+      "scale_fit_folds": [
+        "F1",
+        "F2"
+      ],
+      "held_out_fold": "F3"
+    },
+    "note": "Each scale is estimated only from earlier OOF folds. F1 is not reported as a calibrated evaluation because it has no earlier fold."
+  },
+  "models": {
+    "cnn_specialists_recency60_w64_seed0": {
+      "channels_evaluated": [
+        "RH",
+        "T",
+        "U",
+        "V"
+      ],
+      "source_runs": {
+        "F1": {
+          "run": "cnn_specialists/2026-12-02/14.29.43",
+          "config_file": "train/history/cnn_specialists/2026-12-02/14.29.43/config.json",
+          "model": "cnn_specialists",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "epochs_per_var": null,
+            "recency_tau": 60,
+            "recency_floor": 0.0,
+            "recency_vars": "RH,U,V"
+          }
+        },
+        "F2": {
+          "run": "cnn_specialists/2026-12-02/13.55.24",
+          "config_file": "train/history/cnn_specialists/2026-12-02/13.55.24/config.json",
+          "model": "cnn_specialists",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "epochs_per_var": null,
+            "recency_tau": 60,
+            "recency_floor": 0.0,
+            "recency_vars": "RH,U,V"
+          }
+        },
+        "F3": {
+          "run": "cnn_specialists/2026-12-01/23.56.19",
+          "config_file": "train/history/cnn_specialists/2026-12-01/23.56.19/config.json",
+          "model": "cnn_specialists",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "epochs_per_var": null,
+            "recency_tau": 60,
+            "recency_floor": 0.0,
+            "recency_vars": "RH,U,V"
+          }
+        }
+      },
+      "scales_fit_for_each_eval_fold": {
+        "F2": {
+          "fit_folds": [
+            "F1"
+          ],
+          "scales": {
+            "RH": 0.7966527070935384,
+            "T": 0.7293311352056997,
+            "U": 0.8630732949247627,
+            "V": 0.7609869165255004
+          }
+        },
+        "F3": {
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "scales": {
+            "RH": 0.9939392733920522,
+            "T": 1.030607077886901,
+            "U": 0.8234359387701891,
+            "V": 0.8094898731518808
+          }
+        }
+      },
+      "forward_validation": [
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "RH",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.7966527070935384,
+          "rmse_climatology": 17.143949704224507,
+          "rmse_unscaled": 10.26995126838258,
+          "score_unscaled": 0.4009576879561235,
+          "bias_unscaled": 0.8973312734423586,
+          "rmse_scaled": 10.71306260167023,
+          "score_scaled": 0.3751111741169899,
+          "bias_scaled": 2.4155474972626063,
+          "delta_score": -0.02584651383913365
+        },
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "T",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.7293311352056997,
+          "rmse_climatology": 1.5916722868355304,
+          "rmse_unscaled": 1.043628655376707,
+          "score_unscaled": 0.34431939036170045,
+          "bias_unscaled": 0.08496799951409532,
+          "rmse_scaled": 1.1180226066363552,
+          "score_scaled": 0.2975799001569963,
+          "bias_scaled": 0.07692093146134409,
+          "delta_score": -0.046739490204704144
+        },
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "U",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.8630732949247627,
+          "rmse_climatology": 2.0091497568634655,
+          "rmse_unscaled": 1.7626994584490927,
+          "score_unscaled": 0.1226639764270796,
+          "bias_unscaled": -0.09401304556077812,
+          "rmse_scaled": 1.7452661852931743,
+          "score_scaled": 0.13134091705649986,
+          "bias_scaled": -0.025485303612432883,
+          "delta_score": 0.00867694062942022
+        },
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "V",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.7609869165255004,
+          "rmse_climatology": 1.7409618716184583,
+          "rmse_unscaled": 1.6119354014739642,
+          "score_unscaled": 0.07411217456735375,
+          "bias_unscaled": -0.010108343147404828,
+          "rmse_scaled": 1.6075329164886483,
+          "score_scaled": 0.07664094045079217,
+          "bias_scaled": 0.005501087089000535,
+          "delta_score": 0.002528765883438459
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "RH",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.9939392733920522,
+          "rmse_climatology": 24.673959857510596,
+          "rmse_unscaled": 10.652526992338718,
+          "score_unscaled": 0.5682684476324072,
+          "bias_unscaled": -1.112732898324607,
+          "rmse_scaled": 10.631697759928212,
+          "score_scaled": 0.56911262637513,
+          "bias_scaled": -1.0078417539747342,
+          "delta_score": 0.0008441787427227921
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "T",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 1.030607077886901,
+          "rmse_climatology": 2.071586773568042,
+          "rmse_unscaled": 1.0685008475383009,
+          "score_unscaled": 0.48421139719001705,
+          "bias_unscaled": 0.38953750959338646,
+          "rmse_scaled": 1.058117639184416,
+          "score_scaled": 0.48922359773424096,
+          "bias_scaled": 0.36500419934947637,
+          "delta_score": 0.005012200544223934
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "U",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.8234359387701891,
+          "rmse_climatology": 2.2179453007434544,
+          "rmse_unscaled": 1.696939220338788,
+          "score_unscaled": 0.23490483747729274,
+          "bias_unscaled": 0.0022361365780614634,
+          "rmse_scaled": 1.6928307874428294,
+          "score_scaled": 0.2367571973594691,
+          "bias_scaled": 0.05501524452694918,
+          "delta_score": 0.0018523598821763056
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "V",
+          "channels": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.8094898731518808,
+          "rmse_climatology": 1.8468318777020276,
+          "rmse_unscaled": 1.559107746839576,
+          "score_unscaled": 0.15579335311260734,
+          "bias_unscaled": 0.009217629693420241,
+          "rmse_scaled": 1.5520300334054367,
+          "score_scaled": 0.15962570705862322,
+          "bias_scaled": 0.02114813373276974,
+          "delta_score": 0.0038323539460159007
+        }
+      ],
+      "pooled_F2_F3": {
+        "RH": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 21.190085220633645,
+          "rmse_unscaled": 10.460145040559588,
+          "score_unscaled": 0.506366070185781,
+          "bias_unscaled": -0.09276402984837595,
+          "rmse_scaled": 10.673062320340053,
+          "score_scaled": 0.4963181030557037,
+          "bias_scaled": 0.7292920699015384,
+          "delta_score": -0.010047967130077344
+        },
+        "T": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 1.8437413431989336,
+          "rmse_unscaled": 1.0559531433656684,
+          "score_unscaled": 0.42727696199860365,
+          "bias_unscaled": 0.23498949917098608,
+          "rmse_scaled": 1.0889272062461954,
+          "score_scaled": 0.40939264053336155,
+          "bias_scaled": 0.2188218192533753,
+          "delta_score": -0.01788432146524214
+        },
+        "U": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 2.11457406181208,
+          "rmse_unscaled": 1.7306203080694125,
+          "score_unscaled": 0.18157498508878855,
+          "bias_unscaled": -0.04660368195948134,
+          "rmse_scaled": 1.7196379594342217,
+          "score_scaled": 0.18676863086054252,
+          "bias_scaled": 0.014166771054948513,
+          "delta_score": 0.005193645771753893
+        },
+        "V": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 1.7938911681359742,
+          "rmse_unscaled": 1.5861340372210588,
+          "score_unscaled": 0.11581367621693295,
+          "bias_unscaled": -0.0005889679901406755,
+          "rmse_scaled": 1.5804375302250397,
+          "score_scaled": 0.1189891793339578,
+          "bias_scaled": 0.013208337240496195,
+          "delta_score": 0.0031755031170248253
+        },
+        "mean_score_selected_channels_unscaled": 0.3077579233725265,
+        "mean_score_selected_channels_scaled": 0.3028671384458914,
+        "delta_mean_score_selected_channels": -0.004890784926635083
+      },
+      "fit_rule": "Unconstrained least-squares scale s minimizing sum((clim + s*(pred-clim) - truth)^2) over scored hours."
+    },
+    "cnn_uv_v2_div_vort_w64_seed0": {
+      "channels_evaluated": [
+        "U",
+        "V"
+      ],
+      "source_runs": {
+        "F1": {
+          "run": "cnn_uv_v2/2026-12-02/11.55.32",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/11.55.32/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        },
+        "F2": {
+          "run": "cnn_uv_v2/2026-12-02/11.55.32",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/11.55.32/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        },
+        "F3": {
+          "run": "cnn_uv_v2/2026-12-02/11.55.32",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/11.55.32/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        }
+      },
+      "scales_fit_for_each_eval_fold": {
+        "F2": {
+          "fit_folds": [
+            "F1"
+          ],
+          "scales": {
+            "U": 0.8459877540563864,
+            "V": 0.723573548845431
+          }
+        },
+        "F3": {
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "scales": {
+            "U": 0.8229639714562709,
+            "V": 0.7611511705135318
+          }
+        }
+      },
+      "forward_validation": [
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "U",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.8459877540563864,
+          "rmse_climatology": 2.0091497568634655,
+          "rmse_unscaled": 1.7791559196782785,
+          "score_unscaled": 0.1144732175386648,
+          "bias_unscaled": -0.04101777801967055,
+          "rmse_scaled": 1.7639606910065448,
+          "score_scaled": 0.12203623200278091,
+          "bias_scaled": 0.02789884861360804,
+          "delta_score": 0.0075630144641160415
+        },
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "V",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.723573548845431,
+          "rmse_climatology": 1.7409618716184583,
+          "rmse_unscaled": 1.6407246238615627,
+          "score_unscaled": 0.05757578577163869,
+          "bias_unscaled": -0.006144898267783454,
+          "rmse_scaled": 1.6332614151893878,
+          "score_scaled": 0.06186261639891533,
+          "bias_scaled": 0.010812317513169831,
+          "delta_score": 0.0042868306272766405
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "U",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.8229639714562709,
+          "rmse_climatology": 2.2179453007434544,
+          "rmse_unscaled": 1.7272975514382136,
+          "score_unscaled": 0.22121724514160734,
+          "bias_unscaled": -0.09835601906305069,
+          "rmse_scaled": 1.7266881418943756,
+          "score_scaled": 0.22149200824944137,
+          "bias_scaled": -0.027627393360251714,
+          "delta_score": 0.0002747631078339766
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "V",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.7611511705135318,
+          "rmse_climatology": 1.8468318777020276,
+          "rmse_unscaled": 1.5712056795714653,
+          "score_unscaled": 0.14924271205103845,
+          "bias_unscaled": -0.07490451199305936,
+          "rmse_scaled": 1.556643349615272,
+          "score_scaled": 0.15712774486426495,
+          "bias_scaled": -0.039854370508077136,
+          "delta_score": 0.007885032813226512
+        }
+      ],
+      "pooled_F2_F3": {
+        "U": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 2.11457406181208,
+          "rmse_unscaled": 1.7538037386652705,
+          "score_unscaled": 0.17061134422392765,
+          "bias_unscaled": -0.0692608181939045,
+          "rmse_scaled": 1.745700845560443,
+          "score_scaled": 0.17444327106496893,
+          "bias_scaled": 0.0005483430128958047,
+          "delta_score": 0.0038319268410413215
+        },
+        "V": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 1.7938911681359742,
+          "rmse_unscaled": 1.6068576654377382,
+          "score_unscaled": 0.10426134317422486,
+          "bias_unscaled": -0.040013752586815325,
+          "rmse_scaled": 1.595981469879723,
+          "score_scaled": 0.11032425030661053,
+          "bias_scaled": -0.014144522446340353,
+          "delta_score": 0.0060629071323856495
+        },
+        "mean_score_selected_channels_unscaled": 0.13743634369907626,
+        "mean_score_selected_channels_scaled": 0.14238376068578973,
+        "delta_mean_score_selected_channels": 0.004947416986713471
+      },
+      "fit_rule": "Unconstrained least-squares scale s minimizing sum((clim + s*(pred-clim) - truth)^2) over scored hours."
+    },
+    "cnn_uv_v2_div_vort_advection_w64_seed0": {
+      "channels_evaluated": [
+        "U",
+        "V"
+      ],
+      "source_runs": {
+        "F1": {
+          "run": "cnn_uv_v2/2026-12-02/12.07.59",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/12.07.59/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "use_advection": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        },
+        "F2": {
+          "run": "cnn_uv_v2/2026-12-02/12.07.59",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/12.07.59/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "use_advection": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        },
+        "F3": {
+          "run": "cnn_uv_v2/2026-12-02/12.07.59",
+          "config_file": "train/history/cnn_uv_v2/2026-12-02/12.07.59/config.json",
+          "model": "cnn_uv_v2",
+          "seed": 0,
+          "config": {
+            "width": 64,
+            "epochs": 25,
+            "batch_size": 32,
+            "lr": 0.002,
+            "weight_decay": 0.0001,
+            "val_frac": 0.15,
+            "seed": 0,
+            "device": "auto",
+            "v_loss_weight": 1.25,
+            "use_div_vort": true,
+            "use_advection": true,
+            "n_lags": 3,
+            "out_vars": "U,V"
+          }
+        }
+      },
+      "scales_fit_for_each_eval_fold": {
+        "F2": {
+          "fit_folds": [
+            "F1"
+          ],
+          "scales": {
+            "U": 0.899105728050656,
+            "V": 0.6994787604648571
+          }
+        },
+        "F3": {
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "scales": {
+            "U": 0.837455275983543,
+            "V": 0.7631692021777109
+          }
+        }
+      },
+      "forward_validation": [
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "U",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.899105728050656,
+          "rmse_climatology": 2.0091497568634655,
+          "rmse_unscaled": 1.7876289168827253,
+          "score_unscaled": 0.11025601213846892,
+          "bias_unscaled": -0.0461649283625545,
+          "rmse_scaled": 1.7742353186181368,
+          "score_scaled": 0.11692231375129525,
+          "bias_scaled": -0.0004979480797146152,
+          "delta_score": 0.006666301612826318
+        },
+        {
+          "eval_fold": "F2",
+          "fit_folds": [
+            "F1"
+          ],
+          "variable": "V",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 239,
+          "n_grid_values": 585550,
+          "scale": 0.6994787604648571,
+          "rmse_climatology": 1.7409618716184583,
+          "rmse_unscaled": 1.6390469466894244,
+          "score_unscaled": 0.058539435349201696,
+          "bias_unscaled": 0.016038408442705935,
+          "rmse_scaled": 1.6353095653535963,
+          "score_scaled": 0.06068616894328882,
+          "bias_scaled": 0.027807149816726693,
+          "delta_score": 0.0021467335940871172
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "U",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.837455275983543,
+          "rmse_climatology": 2.2179453007434544,
+          "rmse_unscaled": 1.718791346731041,
+          "score_unscaled": 0.22505241849070723,
+          "bias_unscaled": -0.13756404460004615,
+          "rmse_scaled": 1.7242106572893399,
+          "score_scaled": 0.22260902615074185,
+          "bias_scaled": -0.06625186101844834,
+          "delta_score": -0.0024433923399654477
+        },
+        {
+          "eval_fold": "F3",
+          "fit_folds": [
+            "F1",
+            "F2"
+          ],
+          "variable": "V",
+          "channels": [
+            "U",
+            "V"
+          ],
+          "n_scored_hours": 232,
+          "n_grid_values": 568400,
+          "scale": 0.7631692021777109,
+          "rmse_climatology": 1.8468318777020276,
+          "rmse_unscaled": 1.5712035602446082,
+          "score_unscaled": 0.14924385959829634,
+          "bias_unscaled": -0.012655265567756022,
+          "rmse_scaled": 1.5594000457601298,
+          "score_scaled": 0.15563508265816972,
+          "bias_scaled": 0.0073561988846809175,
+          "delta_score": 0.006391223059873331
+        }
+      ],
+      "pooled_F2_F3": {
+        "U": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 2.11457406181208,
+          "rmse_unscaled": 1.7540593104674107,
+          "score_unscaled": 0.1704904821521016,
+          "bias_unscaled": -0.09118529984259285,
+          "rmse_scaled": 1.7497734615147276,
+          "score_scaled": 0.17251729645484126,
+          "bias_scaled": -0.03288628736163865,
+          "delta_score": 0.002026814302739714
+        },
+        "V": {
+          "eval_folds": [
+            "F2",
+            "F3"
+          ],
+          "n_scored_hours": 471,
+          "n_grid_values": 1153950,
+          "rmse_climatology": 1.7938911681359742,
+          "rmse_unscaled": 1.6059876055919093,
+          "score_unscaled": 0.10474635578886027,
+          "bias_unscaled": 0.0019047940681259476,
+          "rmse_scaled": 1.598369488428269,
+          "score_scaled": 0.10899305553238825,
+          "bias_scaled": 0.017733645323659557,
+          "delta_score": 0.004246699743528035
+        },
+        "mean_score_selected_channels_unscaled": 0.13761841897048094,
+        "mean_score_selected_channels_scaled": 0.14075517599361476,
+        "delta_mean_score_selected_channels": 0.003136757023133818
+      },
+      "fit_rule": "Unconstrained least-squares scale s minimizing sum((clim + s*(pred-clim) - truth)^2) over scored hours."
+    }
+  },
+  "limitations": [
+    "The available full-ensemble OOF cache is missing; results apply to the listed model series, not the public ensemble.",
+    "CNN UV v2 was trained to predict only U/V; RH/T are intentionally excluded.",
+    "F1/F2/F3 are consecutive, autocorrelated temporal folds, so the two forward evaluations are not independent replications.",
+    "The scale is unconstrained and should not be applied to test unless forward-fold effects are stable."
+  ]
+}

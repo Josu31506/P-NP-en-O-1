@@ -49,14 +49,44 @@ python -m train.run_train --model lightgbm --note "lightgbm-residual"
 # ConvLSTM: procesa t-2, t-1 y t como secuencia recurrente
 python -m train.run_train --model convlstm --note "convlstm-temporal"
 
+# Dos especialistas CNN: RH/T y U/V (el viento se predice conjuntamente)
+python -m train.run_train --model cnn_specialists --note "especialistas-termo-viento"
+
+# Ensamble de especialistas por ventanas expansivas ponderadas (F1/F2/F3/CURRENT)
+python -m train.run_train --model cnn_specialists_fold_ensemble --folds F1,F2,F3 --note "fold-weighted"
+
+# Variante enfocada en V: misma rama U/V, pérdida V ponderada y selección por score V
+python -m train.run_train --model cnn_specialists_v_focus --set v_loss_weight=2 --folds F1,F2,F3,F4 --note "uv-vfocus-w2"
+
+# Diagnóstico cercano al test para el baseline CNN U/V actual
+python -m train.run_train --model cnn_specialists --folds F4 --note "uv-baseline-f4"
+
+# Ajustar exclusivamente V; las otras variables quedan en climatología
+python -m train.run_train --model cnn_single_var --set target_var=V --note "cnn-solo-v"
+
+# V como anomalía: GFS por climatología horaria, tres lags y dirección del viento
+python -m train.run_train --model v_anomaly_cnn --note "v-anomalia-temporal"
+
 # Fourier Neural Operator condicionado por coordenadas y DEM
 python -m train.run_train --model fno --note "fno-dem"
 
 # Validar aparte en el bloque inmediatamente anterior al test
 python -m train.run_train --model lightgbm --folds F4 --note "lightgbm-f4"
 
-# Entrenar con todo el train y generar train/submission.csv
+# Entrenar una vez con todo el train, guardar el modelo y generar el CSV
 python -m train.run_test --model cnn
+
+# Reutilizará el checkpoint si corrida, configuración, datos y código coinciden
+python -m train.run_test --model cnn
+
+# Ignorar el checkpoint local y volver a entrenar
+python -m train.run_test --model cnn --force-retrain
+
+# Generar la submission del ensamble ponderado sin publicar sus pesos
+python -m train.run_test --model cnn_specialists_fold_ensemble --out /tmp/opencode/sub_cnn_spec_fold_weighted.csv --no-publish
+
+# Enviar el CSV generado a Kaggle
+kaggle competitions submit -c hackathon-ia-pucp-2026 -f /tmp/opencode/sub_cnn_spec_fold_weighted.csv -m "cnn specialists fold weighted"
 
 # Usar una corrida concreta como base
 python -m train.run_test --model cnn --run 2026-11-29/14.08.05
@@ -66,9 +96,16 @@ python -m train.run_test --model cnn --out /tmp/submission.csv --no-publish
 
 # Guardar las predicciones de cada fold junto a sus métricas
 python -m train.run_train --model cnn --save-preds --note "diagnóstico"
+
+# Guardar el modelo refit de cada fold para inferencia o ensamblaje posterior
+python -m train.run_train --model cnn_specialists --folds F1,F2,F3 --save-models --note "specialists-modelos"
 ```
 
-Por defecto, una corrida **no guarda las predicciones**: conserva las métricas, configuración y logs. `--save-preds` es una opción explícita que agrega `F*/pred.npy` al directorio local de esa corrida para análisis externo; el pipeline no los consume para seleccionar un modelo. Esos arrays pueden ocupar mucho espacio y no se versionan en Git. Los comandos anteriores que incluyen `--save-preds` lo hacen de forma intencional para diagnóstico.
+Por defecto, `run_train` **no guarda predicciones ni checkpoints**: conserva las métricas, configuración y logs. `--save-preds` agrega `F*/pred.npy` al directorio local de la corrida para análisis externo; el pipeline no los consume para seleccionar un modelo. Esos arrays pueden ocupar mucho espacio y no se versionan en Git.
+
+`--save-models` es otra opción explícita: guarda el modelo final, después de la selección interna y el refit del fold, como `F*/model.pt`, y registra la ruta en `metrics.json`. No se activa por defecto para evitar acumular checkpoints en todas las corridas.
+
+`run_test` guarda el ajuste final con todo el train en `train/history/<modelo>/weights.pt`. En ejecuciones posteriores reutiliza ese checkpoint únicamente si coinciden corrida, configuración, presupuesto, datos de entrenamiento y código del pipeline; si falta o no coincide, vuelve a entrenar. `--force-retrain` fuerza un ajuste nuevo.
 
 ## Contrato de un modelo
 
@@ -96,6 +133,10 @@ MODELS = {
     "vae": VAE,           # VAE condicional puro: latente por celda GFS + DEM
     "vae_cnn": VAECNN,    # experimento anterior: VAE sobre Y + CNN GFS->latente
     "vae_per_var": VAEPerVar,  # cuatro VAE independientes, una por variable
+    "cnn_specialists": CNNSpecialists,  # CNN separadas para RH/T y U/V
+    "cnn_specialists_fold_ensemble": CNNSpecialistsFoldEnsemble,  # specialists con ventanas expansivas ponderadas
+    "cnn_single_var": CNNSingleVar,  # una salida; otros canales usan climatología
+    "v_anomaly_cnn": VAnomalyCNN,  # anomalía GFS horaria + lags/dirección; aprende residuo WRF V
     "lightgbm": LightGBMDownscaler,  # GBDT por variable sobre residuo de GFS interpolado
     "convlstm": ConvLSTM,  # ConvLSTM sobre la secuencia t-2, t-1, t
     "fno": FNO,  # Fourier Neural Operator condicionado por DEM y coordenadas
@@ -113,12 +154,52 @@ limitar memoria, entrena con hasta 250 000 pares hora-celda muestreados; se pued
 ajustar con `--set max_samples=...`. Requiere `lightgbm` (incluido en
 `requirements.txt`).
 
+`v_anomaly_cnn` es un especialista para V. Ajusta una climatología horaria GFS
+por celda coarse usando solo las horas de entrenamiento del fold, entrega a la
+CNN las anomalías de RH/T/U/V en `t-2`, `t-1` y `t`, y agrega la dirección del
+viento como componentes unitarias U/V. La salida aprende el residuo respecto a
+la climatología horaria y espacial WRF de V; RH/T/U quedan en esa climatología.
+Las horas de entrenamiento sin ambos lags se omiten, para que el modelo no
+aprenda de ventanas completadas artificialmente por persistencia. En test, se
+generan los cuatro canales del submission: V viene del modelo y RH/T/U quedan
+en el baseline climatológico.
+
 `convlstm` procesa los tres pasos horarios en orden mediante una celda recurrente
 con convoluciones; reutiliza la normalización, selección de épocas y decoder
 espacial condicionado por DEM de la CNN. `fno` aplica bloques espectrales en la
 grilla GFS e incluye hora, coordenadas y DEM antes del operador, además de
 condicionar el decoder WRF con relieve y coordenadas. Ambos usan el mismo
 entrenamiento y métrica del runner.
+
+`cnn_specialists` separa el tronco compartido de la CNN en dos expertos con la
+misma arquitectura: uno aprende RH/T y el otro U/V. Cada salida conserva dos
+canales para que las variables del grupo se aprendan conjuntamente. La
+comparación con `cnn` evalúa si separar variables termodinámicas y dinámicas
+reduce interferencia entre tareas; no impone todavía una restricción física
+explícita sobre el viento.
+
+`cnn_specialists_fold_ensemble` promedia especialistas entrenados con ventanas
+expansivas F1 (hasta marzo), F2 (hasta abril), F3 (hasta mayo) y `CURRENT` (todo
+el train disponible en ese fit). Los pesos por defecto F1/F2/F3/CURRENT son
+0.10/0.15/0.25/0.50 y se normalizan entre miembros disponibles. Se pueden
+ajustar con `--set fold_weights=F1=0.1,F2=0.15,F3=0.25,CURRENT=0.5`. En
+validación externa, cada miembro usa solo datos anteriores a su ventana y
+`CURRENT` usa únicamente el train del fold; al generar la submission, `CURRENT`
+incluye todo el train, incluido junio.
+
+`cnn_specialists_v_focus` conserva exactamente esos expertos y enfoca la rama
+U/V en V: multiplica por `v_loss_weight` (por defecto 2) la pérdida normalizada
+de V respecto a U y elige su época usando el score interno de V. La rama RH/T
+mantiene la pérdida y selección estándar. El runner sigue guardando tanto el
+score oficial como el score por variable; F4 continúa siendo diagnóstico.
+
+`cnn_single_var` entrena una salida para `target_var` (`RH`, `T`, `U` o `V`;
+por defecto `V`) y rellena los otros tres canales con climatología horaria del
+train del fold. Esto permite medir el ratio de la variable objetivo sin
+interferencia de las pérdidas de los demás canales. Para medir su aprendizaje,
+usa `score_3h_by_variable[target_var]`; el `score_3h` agregado se conserva para
+comparar el submission completo con la métrica oficial, e incluye los tres
+canales que quedaron en climatología.
 
 El progreso de entrenamiento usa líneas con campos consistentes: modelo,
 variable, etapa, iteración, pérdida, score de validación y tiempo transcurrido.
@@ -164,6 +245,7 @@ train/history/
 
 - `score`: la métrica oficial, `1 - mean(RMSE_v / RMSE_clim_v)`, en las 24 horas.
 - `score_3h`: la misma, solo con horas 00, 03, …, 21 UTC (como evalúa Kaggle). **Manda**: ordena `best_run`.
+- `score_by_variable` y `score_3h_by_variable`: `1 - RMSE_var / RMSE_clim_var` para RH/T/U/V, tanto por fold como en el OOF agrupado. Para juzgar un especialista de V, mira `score_3h_by_variable.V`; el score oficial sigue promediando las cuatro variables.
 - En `summary.json` y `runs.csv`, el agregado de F1/F2/F3 combina errores cuadrados y calcula RMSE una vez sobre todas las observaciones OOF. No promedia skill scores normalizados por mes. Además, cada fold selecciona actualizaciones en su validación interna y luego reentrena con todo el train disponible del fold antes de puntuar. El protocolo se identifica como `pooled_refit_oof_rmse_v1`; filas viejas quedan fuera de `best_run`.
 - `ratio_v`: RMSE del modelo / RMSE de la climatología. Menor es mejor; 1.0 = climatología.
 - `rmse_clim_3h`: RMSE del baseline climatológico en las horas 3h; junto a `rmse_3h` y `ratio_3h` permite separar el error del modelo del efecto del denominador.

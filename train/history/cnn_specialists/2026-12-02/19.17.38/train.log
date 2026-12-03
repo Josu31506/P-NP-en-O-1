@@ -1,0 +1,12 @@
+2026-12-02 19:17:38 INFO  run=2026-12-02/19.17.38 model=cnn_specialists seed=0
+2026-12-02 19:17:38 INFO  config={"batch_size": 32, "device": "auto", "epochs": 1, "epochs_per_var": null, "lr": 0.002, "recency_floor": 0.0, "recency_tau": null, "recency_vars": null, "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 16}
+2026-12-02 19:17:38 INFO  folds=['F1'] git=5971560
+2026-12-02 19:17:38 INFO  F1 train=903 val=617 train=2024021800..2024033121 val=2024040100..2024043023
+2026-12-02 19:17:39 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/01 loss=0.9114 val_score=0.0647 elapsed=0.6s
+2026-12-02 19:17:40 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/01 loss=0.9693 val_score=0.0233 elapsed=0.6s
+2026-12-02 19:17:40 INFO  F1 refit con todo el train del fold: {'source': 'best_updates_per_var', 'steps_per_epoch': 29, 'probe_train_examples': 768, 'refit_train_examples': 903, 'selected_updates': {'RH': 24, 'T': 24, 'U': 24, 'V': 24}, 'epochs_per_var': {'RH': 1, 'T': 1, 'U': 1, 'V': 1}}
+2026-12-02 19:17:41 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/01 loss=0.8642 elapsed=0.6s
+2026-12-02 19:17:42 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/01 loss=0.9615 elapsed=0.6s
+2026-12-02 19:17:42 INFO  F1 modelo final guardado en /home/fabricio/P-NP-en-O-1/train/history/cnn_specialists/2026-12-02/19.17.38/F1/model.pt
+2026-12-02 19:17:42 INFO  F1 predicciones guardadas para diagnóstico
+2026-12-02 19:17:43 INFO  F1 done score=0.0261 score_3h=0.0289 ratio={'RH': 0.96, 'T': 0.987, 'U': 0.95, 'V': 0.999} alpha*=0.75 fit=3.7s

@@ -1,0 +1,32 @@
+{
+  "model": "vae_per_var",
+  "class": "train.models.vae_per_var.VAEPerVar",
+  "config": {
+    "width": 32,
+    "latent": 8,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "beta": 0.0001,
+    "use_dem": true,
+    "samples": 1,
+    "sample_scale": 0.25,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "epochs_per_var": null,
+    "joint_wind": false,
+    "wind_width": 48,
+    "wind_latent": 16
+  },
+  "seed": 0,
+  "folds": [
+    "F2",
+    "F3"
+  ],
+  "note": "vae-separate-uv-w48-z16",
+  "git_commit": "5971560",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-02T16:26:46"
+}

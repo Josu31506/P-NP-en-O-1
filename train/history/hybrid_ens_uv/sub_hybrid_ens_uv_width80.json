@@ -1,0 +1,183 @@
+{
+  "candidate": "hybrid_ens_uv_width80_specialists",
+  "based_on": "hybrid_ens_uv",
+  "changed_component": "cnn_specialists: width 64 -> 80",
+  "specialist_seeds": [
+    0,
+    1,
+    2
+  ],
+  "specialist_configs": {
+    "0": {
+      "config": {
+        "width": 80,
+        "epochs": 20,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 0,
+        "device": "auto",
+        "epochs_per_var": {
+          "RH": 22,
+          "T": 22,
+          "U": 18,
+          "V": 18
+        },
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null
+      },
+      "validation_runs": {
+        "F2": "2026-12-02/17.15.42",
+        "F3": "2026-12-02/17.45.34"
+      }
+    },
+    "1": {
+      "config": {
+        "width": 80,
+        "epochs": 20,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 1,
+        "device": "auto",
+        "epochs_per_var": {
+          "RH": 20,
+          "T": 20,
+          "U": 19,
+          "V": 19
+        },
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null
+      },
+      "validation_runs": {
+        "F2": "2026-12-02/20.53.52",
+        "F3": "2026-12-02/20.53.52"
+      }
+    },
+    "2": {
+      "config": {
+        "width": 80,
+        "epochs": 17,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 2,
+        "device": "auto",
+        "epochs_per_var": {
+          "RH": 21,
+          "T": 21,
+          "U": 13,
+          "V": 13
+        },
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null
+      },
+      "validation_runs": {
+        "F2": "2026-12-02/21.24.07",
+        "F3": "2026-12-02/21.24.07"
+      }
+    }
+  },
+  "specialist_checkpoints": [
+    "/home/fabricio/P-NP-en-O-1/train/history/hybrid_ens_uv/width80_specialists/seed0.pt",
+    "/home/fabricio/P-NP-en-O-1/train/history/hybrid_ens_uv/width80_specialists/seed1.pt",
+    "/home/fabricio/P-NP-en-O-1/train/history/hybrid_ens_uv/width80_specialists/seed2.pt"
+  ],
+  "new_rt_checkpoint": "/home/fabricio/P-NP-en-O-1/train/history/hybrid_ens_uv/width80_specialists/cnn_rt_anomaly_seed0.pt",
+  "unchanged_components": {
+    "cnn_uv_v2": {
+      "weights": "/home/fabricio/P-NP-en-O-1/train/history/cnn_uv_v2/weights.pt",
+      "config": {
+        "width": 64,
+        "epochs": 9,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 0,
+        "device": "auto",
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null,
+        "v_loss_weight": 1.25,
+        "use_div_vort": false,
+        "use_advection": false,
+        "n_lags": 3,
+        "out_vars": [
+          "RH",
+          "T",
+          "U",
+          "V"
+        ]
+      }
+    },
+    "cnn_rt_anomaly": {
+      "seeds": [
+        0,
+        1
+      ],
+      "seed_0_config": {
+        "width": 64,
+        "epochs": 9,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 0,
+        "device": "auto",
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null,
+        "v_loss_weight": 1.0,
+        "use_div_vort": false,
+        "use_advection": false,
+        "n_lags": 3,
+        "out_vars": [
+          "RH",
+          "T"
+        ]
+      },
+      "seed_1_weights": "/home/fabricio/P-NP-en-O-1/train/history/cnn_rt_anomaly/weights.pt",
+      "seed_1_config": {
+        "width": 64,
+        "epochs": 9,
+        "batch_size": 32,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "val_frac": 0.0,
+        "seed": 1,
+        "device": "auto",
+        "recency_tau": null,
+        "recency_floor": 0.0,
+        "recency_vars": null,
+        "v_loss_weight": 1.0,
+        "use_div_vort": false,
+        "use_advection": false,
+        "n_lags": 3,
+        "out_vars": [
+          "RH",
+          "T"
+        ]
+      }
+    }
+  },
+  "composition": {
+    "RH": "mean(Specialists seeds 0-2, cnn_uv_v2 seed 0), clipped to [0, 100]",
+    "T": "mean(cnn_uv_v2 seed 0, cnn_rt_anomaly seeds 0-1)",
+    "U": "mean(Specialists seeds 0-2)",
+    "V": "mean(Specialists seeds 0-2, cnn_uv_v2 seed 0)"
+  },
+  "submission": "/home/fabricio/P-NP-en-O-1/train/history/hybrid_ens_uv/sub_hybrid_ens_uv_width80.csv",
+  "rows": 646800,
+  "public_score": 0.47155,
+  "kaggle_submission_ref": "59284176",
+  "kaggle_status": "COMPLETE",
+  "baseline_public_score": 0.47362,
+  "delta_vs_baseline": -0.00207
+}

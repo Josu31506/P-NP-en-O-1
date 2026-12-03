@@ -1,0 +1,37 @@
+{
+  "candidate": "hybrid_ens_uv",
+  "created_at": "2026-12-01T20:20:00",
+  "status": "pre_registered",
+  "composition": {
+    "RH": "media de cnn_specialists seeds 0,1,2 + cnn_uv_v2 s0; recortada a [0,100]",
+    "T": "media de cnn_uv_v2 s0 + cnn_rt_anomaly s0,s1",
+    "U": "media de cnn_specialists seeds 0,1,2",
+    "V": "media de cnn_specialists seeds 0,1,2 + cnn_uv_v2 s0"
+  },
+  "source_submissions": {
+    "specialist_s0": "/tmp/opencode/sub_cnn_specialists_e18.csv",
+    "specialist_s1": "/tmp/opencode/sub_spec_s1.csv",
+    "specialist_s2": "/tmp/opencode/sub_spec_s2.csv",
+    "uv_v2_s0": "/tmp/opencode/sub_cnn_uv_v2.csv",
+    "rt_anomaly_s0": "/tmp/opencode/sub_cnn_rt_anomaly.csv",
+    "rt_anomaly_s1": "/tmp/opencode/sub_rt_s1.csv"
+  },
+  "submission": "/tmp/opencode/sub_hybrid_ens_uv.csv",
+  "local_pooled_f1f3": {
+    "AGG": 0.3020,
+    "RH": 0.4837,
+    "T": 0.4198,
+    "U": 0.1899,
+    "V": 0.1145,
+    "delta_vs_hybrid_ens": 0.0023
+  },
+  "pre_registered": {
+    "hypothesis": "add uv_v2 a RH y V (y recortar RH a [0,100]) reduce varianza y mejora levemente al incumbente 0.47219; efecto esperado ~+0.002 local",
+    "public_ge_0.47419": "confirmada; nuevo incumbente",
+    "public_0.47219_0.47419": "empate tecnico; conservar hybrid_ens por parsimonia",
+    "public_lt_0.47219": "no transfiere; revertir a hybrid_ens"
+  },
+  "public_score": 0.47362,
+  "public_delta_vs_incumbent": 0.00143,
+  "verdict": "direccion confirmada (local +0.0023, publico +0.00143), pero cae en la banda de empate pre-registrada; mejora estrictamente al incumbente y la composicion es principiada (no ajustada al publico), asi que se adopta con cautela"
+}

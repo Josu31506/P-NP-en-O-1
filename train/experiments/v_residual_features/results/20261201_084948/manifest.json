@@ -1,0 +1,17 @@
+{
+  "analysis_only": true,
+  "models_trained": false,
+  "predictions_saved": false,
+  "feature_climatology_fit_on": "complete-lag training hours only",
+  "anomaly_correlations_use": "complete-lag rows only",
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "samples_per_partition": 40000,
+  "terrain_cells": 2450,
+  "seed": 2026,
+  "created_at": "2026-12-01T08:50:12",
+  "note": "Asociaciones descriptivas; las muestras espaciales/temporales no son independientes."
+}

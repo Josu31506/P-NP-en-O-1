@@ -1,0 +1,35 @@
+{
+  "candidate": "hybrid_crossarch",
+  "created_at": "2026-12-01T21:40:00",
+  "status": "pre_registered",
+  "composition": {
+    "base": "hybrid_ens_uv (0.47362)",
+    "RH": "0.5*base + 0.5*mean(convlstm,unet,vae_per_var); recortada a [0,100]",
+    "T": "base sin cambios",
+    "U": "0.5*base + 0.5*mean(convlstm,unet,vae_per_var)",
+    "V": "0.5*base + 0.5*mean(convlstm,unet,vae_per_var)"
+  },
+  "source_submissions": {
+    "base": "/tmp/opencode/sub_hybrid_ens_uv.csv",
+    "convlstm": "/tmp/opencode/sub_cross_convlstm.csv",
+    "unet": "/tmp/opencode/sub_cross_unet.csv",
+    "vae_per_var": "/tmp/opencode/sub_cross_vae_per_var.csv"
+  },
+  "submission": "/tmp/opencode/sub_crossarch.csv",
+  "evidence_f3": {
+    "error_corr_vs_base": {"RH": 0.849, "T": 0.855, "U": 0.892, "V": 0.912},
+    "base_agg": 0.3831,
+    "blend_agg": 0.3875,
+    "delta": 0.0044,
+    "note": "T se excluye del blend porque promediarlo empeora (menor diversidad util)"
+  },
+  "pre_registered": {
+    "hypothesis": "promediar arquitecturas decorrelacionadas en RH/U/V reduce varianza y mejora al incumbente; efecto esperado +0.003 a +0.006 publico",
+    "public_ge_0.47662": "ganancia clara (+0.003); nuevo incumbente",
+    "public_0.47362_0.47662": "ganancia marginal; conservar hybrid_ens_uv por parsimonia",
+    "public_lt_0.47362": "no transfiere; revertir a hybrid_ens_uv"
+  },
+  "public_score": 0.47783,
+  "public_delta_vs_incumbent": 0.00421,
+  "verdict": "confirmada: la ganancia local (+0.0044 en F3) se transfiere casi 1:1 al publico (+0.0042). Nuevo incumbente del equipo y por encima de extended_ensemble (0.47757). El ensamble cross-arquitectura en RH/U/V es un lever real, aunque pequeno."
+}

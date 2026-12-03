@@ -1,0 +1,10 @@
+2026-12-01 23:12:38 INFO  run=2026-12-01/23.12.38 model=cnn_specialists seed=0
+2026-12-01 23:12:38 INFO  config={"batch_size": 32, "device": "auto", "epochs": 1, "epochs_per_var": null, "lr": 0.002, "recency_floor": 0.0, "recency_tau": 120, "recency_vars": "RH,U,V", "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 64}
+2026-12-01 23:12:38 INFO  folds=['F3'] git=5971560
+2026-12-01 23:12:38 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-12-01 23:12:48 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/01 loss=0.7875 val_score=0.2379 elapsed=9.5s
+2026-12-01 23:12:58 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/01 loss=1.6874 val_score=0.0381 elapsed=9.4s
+2026-12-01 23:12:58 INFO  F3 refit con todo el train del fold: {'source': 'best_updates_per_var', 'steps_per_epoch': 70, 'probe_train_examples': 1903, 'refit_train_examples': 2239, 'selected_updates': {'RH': 60, 'T': 60, 'U': 60, 'V': 60}, 'epochs_per_var': {'RH': 1, 'T': 1, 'U': 1, 'V': 1}}
+2026-12-01 23:13:10 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/01 loss=0.7614 elapsed=11.2s
+2026-12-01 23:13:20 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/01 loss=1.6813 elapsed=9.6s
+2026-12-01 23:13:23 INFO  F3 done score=0.2217 score_3h=0.2226 ratio={'RH': 0.479, 'T': 0.812, 'U': 0.865, 'V': 0.958} alpha*=1 fit=41.6s

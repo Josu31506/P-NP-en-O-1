@@ -56,6 +56,20 @@ unzip hackathon-ia-pucp-2026.zip -d data/
 
 ## 2. Entrena tu modelo (`train/`)
 
+### Experimento de boosting enfocado en V
+
+El modelo `lightgbm_v_anomaly` predice la anomalía de V sobre la climatología
+horaria. Usa anomalías GFS, tendencias temporales, dirección del viento y
+relieve; el número de árboles se selecciona con un holdout temporal usando
+solo las horas oficiales de evaluación (cada 3 h), y después se reajusta con
+todo el train del fold. Para comparar con los cortes existentes:
+
+```bash
+python3 -m train.run_train --model lightgbm_v_anomaly --folds F1,F2,F3,F4 --note "lgbm-v-anomalias"
+```
+
+F4 se registra como diagnóstico; el promedio principal usa F1–F3.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt

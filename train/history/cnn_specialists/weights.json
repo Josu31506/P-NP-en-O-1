@@ -1,0 +1,52 @@
+{
+  "model": "cnn_specialists",
+  "based_on_run": "2026-12-01/23.56.19",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.0,
+    "seed": 2,
+    "device": "auto",
+    "epochs_per_var": null,
+    "recency_tau": 60,
+    "recency_floor": 0.0,
+    "recency_vars": "RH,U,V"
+  },
+  "seed": 2,
+  "created_at": "2026-12-02T07:21:17",
+  "fit_time_s": 584.4,
+  "fit_budget": {
+    "steps_per_epoch": 92,
+    "source": "override",
+    "final_epochs": 25
+  },
+  "finalist_report": {
+    "F3": {
+      "score": 0.3644448518753052,
+      "score_3h": 0.3607913851737976,
+      "best_epoch": 20,
+      "best_updates": {
+        "RH": 1380,
+        "T": 1380,
+        "U": 960,
+        "V": 960
+      },
+      "best_alpha_3h": "1",
+      "alpha_3h": {
+        "0": 0.0,
+        "0.5": 0.2533881664276123,
+        "0.75": 0.33441221714019775,
+        "0.9": 0.3579890727996826,
+        "1": 0.3607913851737976,
+        "1.1": 0.3529919981956482,
+        "1.25": 0.32304733991622925
+      }
+    }
+  },
+  "submission": "/tmp/opencode/sub_rec_s2.csv",
+  "submission_rows": 646800,
+  "public_score": 0.45329
+}

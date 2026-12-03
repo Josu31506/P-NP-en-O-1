@@ -1,0 +1,30 @@
+{
+  "candidate": "hybrid_tavg",
+  "created_at": "2026-12-01T13:07:15",
+  "composition": {
+    "RH": "cnn_specialists e18 (2026-12-01/01.41.59, refit 18 ep)",
+    "T": "media de cnn_uv_v2 (2026-12-01/12.06.59) y cnn_rt_anomaly (2026-12-01/12.33.48)",
+    "U": "cnn_specialists e18",
+    "V": "cnn_specialists e18"
+  },
+  "source_submissions": {
+    "specialist": "/tmp/opencode/sub_cnn_specialists_e18.csv",
+    "uv_v2": "/tmp/opencode/sub_cnn_uv_v2.csv",
+    "rt_anomaly": "/tmp/opencode/sub_cnn_rt_anomaly.csv"
+  },
+  "submission": "/tmp/opencode/sub_hybrid_tavg.csv",
+  "rows": 646800,
+  "local_3h_pooled_alpha1": 0.286,
+  "local_delta_vs_incumbent": 0.0103,
+  "paired_delta_fold_mean": 0.0135,
+  "paired_2sem": 0.0166,
+  "pre_registered": {
+    "hypothesis": "la ganancia de T de las features de anomalia/direccion transfiere al test",
+    "public_gt_0.45839": "confirmada; nuevo incumbente",
+    "public_0.453_0.45839": "parcial; revisar que variable se pierde",
+    "public_lt_0.453": "no transfiere; mantener specialist e18"
+  },
+  "public_score": 0.46205,
+  "public_delta_vs_incumbent": 0.00366,
+  "verdict": "hipotesis de T confirmada; nuevo incumbente"
+}

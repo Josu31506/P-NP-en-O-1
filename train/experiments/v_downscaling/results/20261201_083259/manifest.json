@@ -1,0 +1,14 @@
+{
+  "analysis_only": true,
+  "models_trained": false,
+  "predictions_saved": false,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "samples_per_partition": 40000,
+  "seed": 2026,
+  "created_at": "2026-12-01T08:33:02",
+  "note": "Correlaciones descriptivas: las filas y celdas tienen dependencia temporal y espacial."
+}

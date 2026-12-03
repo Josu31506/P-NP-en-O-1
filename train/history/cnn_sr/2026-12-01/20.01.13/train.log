@@ -1,0 +1,8 @@
+2026-12-01 20:01:13 INFO  run=2026-12-01/20.01.13 model=cnn_sr seed=0
+2026-12-01 20:01:13 INFO  config={"batch_size": 32, "device": "auto", "dilations": [1, 2, 4, 8], "epochs": 1, "full_width": 48, "lr": 0.002, "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 64}
+2026-12-01 20:01:13 INFO  folds=['F3'] git=5971560
+2026-12-01 20:01:13 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-12-01 20:01:36 INFO  train model=cnn_sr variable=all stage=fit iteration=01/01 loss=0.9582 val_score=0.0240 elapsed=22.5s
+2026-12-01 20:01:36 INFO  F3 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 70, 'probe_train_examples': 1903, 'refit_train_examples': 2239, 'selected_updates': 60, 'epochs': 1}
+2026-12-01 20:02:02 INFO  train model=cnn_sr variable=all stage=fit iteration=01/01 loss=0.9435 elapsed=25.3s
+2026-12-01 20:02:06 INFO  F3 done score=0.0854 score_3h=0.0869 ratio={'RH': 0.731, 'T': 0.985, 'U': 0.944, 'V': 0.998} alpha*=1.25 fit=49.3s

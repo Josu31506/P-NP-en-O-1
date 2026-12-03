@@ -1,0 +1,29 @@
+{
+  "model": "cnn_uv_longlag",
+  "class": "train.models.cnn_uv_longlag.CNNUVLongLag",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "v_loss_weight": 1.0,
+    "use_div_vort": false,
+    "n_lags": 6,
+    "out_vars": [
+      "U",
+      "V"
+    ]
+  },
+  "seed": 0,
+  "folds": [
+    "F3"
+  ],
+  "note": "uv longlag n_lags=6 F3 vs specialist",
+  "git_commit": "5971560",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-01T14:09:06"
+}

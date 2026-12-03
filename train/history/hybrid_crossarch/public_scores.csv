@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-12-02,hybrid_crossarch,/tmp/opencode/sub_crossarch.csv,0.47783,0.5*hybrid_ens_uv + 0.5*mean(convlstm,unet,vae_per_var) en RH/U/V; T=base; RH clip [0,100]. +0.00421 sobre hybrid_ens_uv 0.47362; coincide con local F3 +0.0044. Supera extended_ensemble del companero (0.47757)

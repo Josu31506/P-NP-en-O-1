@@ -1,0 +1,31 @@
+{
+  "created_at": "2026-12-02T22:52:22",
+  "analysis_only": true,
+  "models_trained": false,
+  "test_predictions_generated_from_saved_checkpoints": true,
+  "submission_created": false,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "oof_prediction_sources": {
+    "cnn_uv_v2": {
+      "F1": "train/history/cnn_uv_v2/2026-12-02/12.07.59/F1/pred.npy",
+      "F2": "train/history/cnn_uv_v2/2026-12-02/12.07.59/F2/pred.npy",
+      "F3": "train/history/cnn_uv_v2/2026-12-02/12.07.59/F3/pred.npy"
+    },
+    "cnn_specialists_w80_seed0": {
+      "F3": "train/history/cnn_specialists/2026-12-02/17.45.34/F3/pred.npy"
+    }
+  },
+  "test_checkpoint_sources": {
+    "cnn_specialists_w80_seed0": "train/history/hybrid_ens_uv/width80_specialists/seed0.pt",
+    "cnn_specialists_w80_seed1": "train/history/hybrid_ens_uv/width80_specialists/seed1.pt",
+    "cnn_specialists_w80_seed2": "train/history/hybrid_ens_uv/width80_specialists/seed2.pt",
+    "cnn_uv_v2": "train/history/cnn_uv_v2/weights.pt"
+  },
+  "tail_definition": "Lower/upper p5 and p95 of hourly domain-mean GFS U, computed on each fold's training period; reported scores use only UTC hours 0,3,...,21.",
+  "cellwise_ood_definition": "Test GFS U values outside p1-p99 per GFS grid cell, thresholds computed from all train hours; descriptive only.",
+  "note": "Domain-mean OOD and cellwise OOD are different diagnostics. Test has no WRF targets; its prediction distributions are not accuracy metrics."
+}

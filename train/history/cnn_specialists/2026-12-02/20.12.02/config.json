@@ -1,0 +1,28 @@
+{
+  "model": "cnn_specialists",
+  "class": "train.models.cnn_specialists.CNNSpecialists",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 1,
+    "device": "auto",
+    "epochs_per_var": null,
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null
+  },
+  "seed": 1,
+  "folds": [
+    "F2",
+    "F3"
+  ],
+  "note": "hpo-seed-robustness-width64-seed1",
+  "save_models": false,
+  "git_commit": "5971560",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-02T20:12:02"
+}

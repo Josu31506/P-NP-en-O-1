@@ -1,0 +1,26 @@
+{
+  "model": "cnn_specialists",
+  "class": "train.models.cnn_specialists.CNNSpecialists",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "epochs_per_var": null,
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null
+  },
+  "seed": 0,
+  "folds": [
+    "F2"
+  ],
+  "note": "hpo-lr001-s0",
+  "git_commit": "5971560",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-02T17:27:29"
+}

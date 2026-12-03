@@ -1,0 +1,76 @@
+{
+  "base_submission": "/tmp/opencode/sub_crossarch.csv",
+  "output_submission": "/tmp/opencode/sub_crossarch_t_ridge.csv",
+  "n_rows": 646800,
+  "n_scored_times": 264,
+  "ridge_alpha_T": 1.25,
+  "ridge_training_folds": [
+    "F1",
+    "F2"
+  ],
+  "ridge_training_reference": "hybrid_ens OOF residuals",
+  "reference_oof_base": "hybrid_ens",
+  "reference_F3_oof_metrics": {
+    "baseline": {
+      "score_3h": 0.37821251153945923,
+      "score_3h_by_variable": {
+        "RH": 0.5772438049316406,
+        "T": 0.5286137461662292,
+        "U": 0.2457486391067505,
+        "V": 0.1612439751625061
+      },
+      "ratio_3h": {
+        "RH": 0.4227561950683594,
+        "T": 0.47138625383377075,
+        "U": 0.7542513608932495,
+        "V": 0.8387560248374939
+      }
+    },
+    "combined": {
+      "score_3h": 0.3805693984031677,
+      "score_3h_by_variable": {
+        "RH": 0.5772438049316406,
+        "T": 0.5380411744117737,
+        "U": 0.2457486391067505,
+        "V": 0.1612439751625061
+      },
+      "ratio_3h": {
+        "RH": 0.4227561950683594,
+        "T": 0.4619588255882263,
+        "U": 0.7542513608932495,
+        "V": 0.8387560248374939
+      }
+    },
+    "baseline_rounded_3dp": {
+      "score_3h": 0.378212571144104,
+      "score_3h_by_variable": {
+        "RH": 0.5772435665130615,
+        "T": 0.5286146402359009,
+        "U": 0.2457491159439087,
+        "V": 0.16124290227890015
+      },
+      "ratio_3h": {
+        "RH": 0.42275646328926086,
+        "T": 0.47138532996177673,
+        "U": 0.7542508840560913,
+        "V": 0.8387570977210999
+      }
+    },
+    "combined_rounded_3dp": {
+      "score_3h": 0.38056910037994385,
+      "score_3h_by_variable": {
+        "RH": 0.5772435665130615,
+        "T": 0.5380409359931946,
+        "U": 0.2457491159439087,
+        "V": 0.16124290227890015
+      },
+      "ratio_3h": {
+        "RH": 0.42275646328926086,
+        "T": 0.4619590640068054,
+        "U": 0.7542508840560913,
+        "V": 0.8387570977210999
+      }
+    }
+  },
+  "crossarch_transfer_validation": "/home/fabricio/P-NP-en-O-1/train/experiments/postprocessing/results/2026-12-02/crossarch_t_correction.json"
+}

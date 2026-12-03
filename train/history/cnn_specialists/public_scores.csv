@@ -1,0 +1,4 @@
+fecha,run,archivo,public_score,notas
+2026-12-01,2026-12-01/01.41.59,/tmp/opencode/sub_cnn_specialists.csv,0.43835,CNN especialistas RH/T + U/V; protocolo pooled; epochs por variable 8/8/9/9; local 3h 0.2758; no supera CNN 0.44983
+2026-12-01,2026-12-01/01.41.59 (refit 18 ep),/tmp/opencode/sub_cnn_specialists_e18.csv,0.45839,Refit 18 epochs (mediana de best_epoch); +0.00856 sobre CNN 0.44983; nuevo mejor publico; confirma que el presupuesto por best_updates subentrenaba
+2026-12-02,2026-12-01/23.56.19,/tmp/opencode/sub_rec_s2.csv,0.45329,CNN specialists refit 25 epochs; recency_tau=60, recency_vars=RH,U,V; seed=2

@@ -4,8 +4,8 @@ data/*
 *.npz
 *.csv
 
-# Historial de entrenamiento: se versiona el registro, no los pesos
-train/history/**/weights.pt
+# Historial de entrenamiento: se versiona el registro, no los checkpoints
+train/history/**/*.pt
 !train/history/runs.csv
 !train/history/*/public_scores.csv
 

@@ -175,13 +175,18 @@ def climatology(Y: np.ndarray, times: np.ndarray) -> np.ndarray:
     return out
 
 
-def make_windows(X: np.ndarray, times: np.ndarray) -> np.ndarray:
-    """(n, 3, 17, 13, 4) con [t-2, t-1, t]; si falta una hora, repite la más cercana."""
+def make_windows(X: np.ndarray, times: np.ndarray, n_lags: int = 3) -> np.ndarray:
+    """(n, n_lags, 17, 13, 4) con [t-(n_lags-1), ..., t-1, t].
+
+    Si falta una hora, repite la muestra actual. `n_lags=3` reproduce el
+    comportamiento histórico.
+    """
+    n_lags = int(n_lags)
     ts = pd.to_datetime(times, format="%Y%m%d%H")
     pos = {k: i for i, k in enumerate(ts)}
-    out = np.empty((len(X), 3) + X.shape[1:], dtype=np.float32)
+    out = np.empty((len(X), n_lags) + X.shape[1:], dtype=np.float32)
     for i, k in enumerate(ts):
-        for j, lag in enumerate((2, 1, 0)):
+        for j, lag in enumerate(range(n_lags - 1, -1, -1)):
             idx = pos.get(k - pd.Timedelta(hours=lag))
             out[i, j] = X[idx] if idx is not None else X[i]
     return out

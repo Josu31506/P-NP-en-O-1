@@ -115,6 +115,8 @@ def main() -> None:
     p.add_argument("--note", default="", help="etiqueta libre para el historial")
     p.add_argument("--save-preds", action="store_true",
                    help="guarda F*/pred.npy para diagnóstico espacial/temporal")
+    p.add_argument("--save-models", action="store_true",
+                   help="guarda el modelo final refit de cada fold en F*/model.pt")
     args = p.parse_args()
 
     model_cls = MODELS[args.model]
@@ -151,6 +153,7 @@ def main() -> None:
             "seed": cfg.get("seed"),
             "folds": fold_names,
             "note": args.note,
+            "save_models": args.save_models,
             "git_commit": commit,
             "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
             "started_at": started.isoformat(timespec="seconds"),
@@ -182,10 +185,17 @@ def main() -> None:
             for attr in ("best_epoch_", "best_internal_score_", "best_updates_", "best_epochs_")
             if hasattr(selector, attr)
         }
-        refit_cfg, refit_info = refit_config(
-            model_cls, cfg, selected.get("best_updates_"), len(split.train_indices),
-            selected.get("best_epoch_"),
-        )
+        # Some models select a budget and refit inside fit() because their
+        # rounds are not minibatch updates. Avoid fitting them a second time.
+        internal_refit = getattr(selector, "refit_info_", None)
+        if internal_refit is not None:
+            refit_cfg, refit_info = None, internal_refit
+            log.info("%s selección/refit interno del modelo: %s", name, refit_info)
+        else:
+            refit_cfg, refit_info = refit_config(
+                model_cls, cfg, selected.get("best_updates_"), len(split.train_indices),
+                selected.get("best_epoch_"),
+            )
         if refit_cfg is not None:
             log.info("%s refit con todo el train del fold: %s", name, refit_info)
             model = model_cls(**refit_cfg)
@@ -208,9 +218,16 @@ def main() -> None:
         if pred.shape != true.shape:
             raise ValueError(f"{name}: predicción {pred.shape} != target {true.shape}")
 
-        if args.save_preds:
-            fold_dir = run_dir / name
+        fold_dir = run_dir / name
+        if args.save_preds or args.save_models:
             fold_dir.mkdir(parents=True, exist_ok=True)
+        saved_model = None
+        if args.save_models:
+            model_path = fold_dir / "model.pt"
+            model.save(model_path)
+            saved_model = str(model_path.relative_to(run_dir))
+            log.info("%s modelo final guardado en %s", name, model_path)
+        if args.save_preds:
             np.save(fold_dir / "pred.npy", pred.astype(np.float32))
             log.info("%s predicciones guardadas para diagnóstico", name)
 
@@ -235,6 +252,8 @@ def main() -> None:
             "n_val": int(len(eval_times)),
             "score": m["score"],
             "score_3h": m3["score"],
+            "score_by_variable": m["score_by_variable"],
+            "score_3h_by_variable": m3["score_by_variable"],
             "rmse": m["rmse"],
             "rmse_clim": m["rmse_clim"],
             "ratio": m["ratio"],
@@ -243,11 +262,13 @@ def main() -> None:
             "rmse_clim_3h": m3["rmse_clim"],
             "ratio_3h": m3["ratio"],
             "best_epoch": getattr(model, "best_epoch_", None),
+            "best_epochs": getattr(model, "best_epochs_", None),
             "best_internal_score": getattr(model, "best_internal_score_", None),
             "best_updates": getattr(model, "best_updates_", None),
             "refit": refit_info,
             "best_alpha_3h": best_alpha,
             "alpha_scores": sweep,
+            "saved_model": saved_model,
             "fit_time_s": round(fit_s, 2),
             "predict_time_s": round(pred_s, 2),
         }
@@ -272,10 +293,12 @@ def main() -> None:
         "run": run_rel,
         "n_folds": len(results),
         "score_mean": pooled_all_result["score"],
+        "score_by_variable": pooled_all_result["score_by_variable"],
         "score_std": float(np.std([results[n]["score"] for n in selection_names])),
         "score_min": float(min(results[n]["score"] for n in selection_names)),
         "score_max": float(max(results[n]["score"] for n in selection_names)),
         "score_3h_mean": pooled_3h_result["score"],
+        "score_3h_by_variable": pooled_3h_result["score_by_variable"],
         "score_3h_std": float(np.std([results[n]["score_3h"] for n in results])),
         "score_protocol": score_protocol,
         "pooled_folds": selection_names,
@@ -299,6 +322,7 @@ def main() -> None:
         "seed": cfg.get("seed"),
         "git_commit": commit,
         "note": args.note,
+        "save_models": args.save_models,
     }
     json_dump(summary, run_dir / "summary.json")
     if "F4" in results:
@@ -325,6 +349,8 @@ def main() -> None:
             row[f"score_{n}"] = results[n]["score"]
             row[f"score_3h_{n}"] = results[n]["score_3h"]
     for v in VARS:
+        row[f"score_{v}"] = pooled_all_result["score_by_variable"][v]
+        row[f"score_3h_{v}"] = pooled_3h_result["score_by_variable"][v]
         row[f"rmse_{v}"] = pooled_all_result["rmse"][v]
         row[f"ratio_{v}"] = pooled_all_result["ratio"][v]
         row[f"bias_{v}"] = pooled_all_result["bias"][v]
@@ -332,9 +358,15 @@ def main() -> None:
 
     print(f"\nrun {run_rel} · {args.model}")
     for n in results:
-        print(f"  {n}: score {results[n]['score']:.4f}  score_3h {results[n]['score_3h']:.4f}")
+        variable_scores = {
+            v: round(s, 4) for v, s in results[n]["score_3h_by_variable"].items()
+        }
+        print(f"  {n}: score {results[n]['score']:.4f}  score_3h {results[n]['score_3h']:.4f}"
+              f"  score_3h_by_variable={json.dumps(variable_scores, sort_keys=True)}")
     print(f"score_mean = {summary['score_mean']:.4f} ± {summary['score_std']:.4f}")
     print(f"score_3h_mean = {summary['score_3h_mean']:.4f}; mejor alpha (3h) = {best_alpha}")
+    print("score_3h_by_variable = " + json.dumps(
+        {v: round(s, 4) for v, s in summary["score_3h_by_variable"].items()}, sort_keys=True))
     print(f"historial: {run_dir}")
 
 

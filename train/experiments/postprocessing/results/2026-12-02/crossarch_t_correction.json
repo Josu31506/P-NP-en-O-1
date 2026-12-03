@@ -1,0 +1,72 @@
+{
+  "baseline": "hybrid_crossarch (F3 OOF)",
+  "corrector_training_base": "hybrid_ens (F1+F2 OOF residuals)",
+  "ridge_alpha": 1.0,
+  "T_alpha_selected_on_F2": 1.25,
+  "architecture_predictions": {
+    "convlstm": "/home/fabricio/P-NP-en-O-1/train/history/convlstm/2026-12-01/20.36.42/F3/pred.npy",
+    "unet": "/home/fabricio/P-NP-en-O-1/train/history/unet/2026-12-01/20.46.01/F3/pred.npy",
+    "vae_per_var": "/home/fabricio/P-NP-en-O-1/train/history/vae_per_var/2026-12-01/20.58.31/F3/pred.npy"
+  },
+  "F3_base": {
+    "score_3h": 0.3865363597869873,
+    "score_3h_by_variable": {
+      "RH": 0.5928831100463867,
+      "T": 0.5286137461662292,
+      "U": 0.25431352853775024,
+      "V": 0.17033517360687256
+    },
+    "ratio_3h": {
+      "RH": 0.4071168601512909,
+      "T": 0.47138625383377075,
+      "U": 0.7456864714622498,
+      "V": 0.8296648263931274
+    }
+  },
+  "F3_T_only": {
+    "score_3h": 0.38889384269714355,
+    "score_3h_by_variable": {
+      "RH": 0.5928831100463867,
+      "T": 0.5380436778068542,
+      "U": 0.25431352853775024,
+      "V": 0.17033517360687256
+    },
+    "ratio_3h": {
+      "RH": 0.4071168601512909,
+      "T": 0.46195632219314575,
+      "U": 0.7456864714622498,
+      "V": 0.8296648263931274
+    }
+  },
+  "F3_base_rounded_3dp": {
+    "score_3h": 0.3865366578102112,
+    "score_3h_by_variable": {
+      "RH": 0.5928831100463867,
+      "T": 0.5286146402359009,
+      "U": 0.2543145418167114,
+      "V": 0.17033427953720093
+    },
+    "ratio_3h": {
+      "RH": 0.40711691975593567,
+      "T": 0.47138532996177673,
+      "U": 0.7456854581832886,
+      "V": 0.8296657204627991
+    }
+  },
+  "F3_T_only_rounded_3dp": {
+    "score_3h": 0.38889384269714355,
+    "score_3h_by_variable": {
+      "RH": 0.5928831100463867,
+      "T": 0.5380433797836304,
+      "U": 0.2543145418167114,
+      "V": 0.17033427953720093
+    },
+    "ratio_3h": {
+      "RH": 0.40711691975593567,
+      "T": 0.46195659041404724,
+      "U": 0.7456854581832886,
+      "V": 0.8296657204627991
+    }
+  },
+  "transfer_caveat": "The residual model is trained on hybrid_ens F1+F2. T predictions match hybrid_crossarch, while RH/U/V feature channels differ; this F3 check measures that transfer but does not provide crossarch-specific F1/F2 residual training."
+}

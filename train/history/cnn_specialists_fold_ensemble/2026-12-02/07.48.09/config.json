@@ -1,0 +1,29 @@
+{
+  "model": "cnn_specialists_fold_ensemble",
+  "class": "train.models.cnn_specialists_fold_ensemble.CNNSpecialistsFoldEnsemble",
+  "config": {
+    "width": 64,
+    "epochs": 25,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "epochs_per_var": null,
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null,
+    "fold_weights": "F1=0.10,F2=0.15,F3=0.25,CURRENT=0.50"
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "fold-weighted-specialists",
+  "git_commit": "5971560",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-02T07:48:09"
+}

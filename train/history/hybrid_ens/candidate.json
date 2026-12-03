@@ -1,0 +1,38 @@
+{
+  "candidate": "hybrid_ens",
+  "created_at": "2026-12-01T14:30:00",
+  "status": "confirmed",
+  "composition": {
+    "RH": "media de cnn_specialists e18 seeds 0,1,2",
+    "U": "media de cnn_specialists e18 seeds 0,1,2",
+    "V": "media de cnn_specialists e18 seeds 0,1,2",
+    "T": "media de cnn_uv_v2 s0 + cnn_rt_anomaly s0 + cnn_rt_anomaly s1"
+  },
+  "source_submissions": {
+    "specialist_s0": "/tmp/opencode/sub_cnn_specialists_e18.csv",
+    "specialist_s1": "/tmp/opencode/sub_spec_s1.csv",
+    "specialist_s2": "/tmp/opencode/sub_spec_s2.csv",
+    "uv_v2_s0": "/tmp/opencode/sub_cnn_uv_v2.csv",
+    "rt_anomaly_s0": "/tmp/opencode/sub_cnn_rt_anomaly.csv",
+    "rt_anomaly_s1": "/tmp/opencode/sub_rt_s1.csv"
+  },
+  "pre_registered": {
+    "hypothesis": "promediar seeds reduce la varianza del error y mejora levemente al incumbente 0.46205; el efecto debe ser pequeno pero no negativo",
+    "expected_public_delta": "+0.002 a +0.005",
+    "public_ge_0.46405": "confirmada; nuevo incumbente con margen",
+    "public_0.46205_0.46405": "empate tecnico; conservar incumbente por parsimonia",
+    "public_0.459_0.46205": "neutro; sin evidencia para cambiar",
+    "public_lt_0.459": "el ensamble no transfiere; revertir a hybrid_tavg"
+  },
+  "evidence": {
+    "holdout_probe_ens2": {
+      "U": "0.823 -> 0.815",
+      "V": "0.922 -> 0.910"
+    },
+    "note": "unico hallazgo positivo de la rama de investigacion U/V; se esperaba +0.002 a +0.005"
+  },
+  "public_score": 0.47219,
+  "public_delta_vs_incumbent": 0.01014,
+  "verdict": "confirmada con margen; el ensamble de seeds transfiere mucho mas de lo esperado; nuevo incumbente",
+  "caveat": "la ganancia (+0.010) supera la expectativa teorica (~+0.005); parte puede ser ruido del split publico, pero el mecanismo (reduccion de varianza) no esta ajustado al publico y deberia transferir al privado"
+}

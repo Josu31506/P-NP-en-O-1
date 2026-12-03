@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-12-02,2026-12-02/07.48.09,/tmp/opencode/sub_cnn_spec_fold_weighted.csv,0.41709,CNN specialists con ensamble F1/F2/F3/CURRENT; pesos 0.10/0.15/0.25/0.50

@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-12-01,hybrid_ens,/tmp/opencode/sub_hybrid_ens.csv,0.47219,Ensamble de seeds: RH/U/V media de specialist e18 seeds 0-2; T media de uv_v2 s0 + rt_anomaly s0,s1. +0.01014 sobre hybrid_tavg 0.46205; nuevo incumbente

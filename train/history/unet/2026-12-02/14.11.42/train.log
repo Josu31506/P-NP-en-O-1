@@ -1,0 +1,53 @@
+2026-12-02 14:11:42 INFO  run=2026-12-02/14.11.42 model=unet seed=0
+2026-12-02 14:11:42 INFO  config={"batch_size": 32, "device": "auto", "epochs": 25, "levels": 3, "lr": 0.002, "seed": 0, "use_dem": true, "val_frac": 0.15, "weight_decay": 0.0001, "width": 32}
+2026-12-02 14:11:42 INFO  folds=['F2'] git=5971560
+2026-12-02 14:11:42 INFO  F2 train=1520 val=719 train=2024021800..2024043023 val=2024050100..2024053023
+2026-12-02 14:11:55 INFO  train model=unet variable=all stage=fit iteration=01/25 loss=0.9996 val_score=0.0147 elapsed=11.5s
+2026-12-02 14:12:06 INFO  train model=unet variable=all stage=fit iteration=02/25 loss=0.8909 val_score=0.0114 elapsed=11.1s
+2026-12-02 14:12:17 INFO  train model=unet variable=all stage=fit iteration=03/25 loss=0.8031 val_score=0.0156 elapsed=11.0s
+2026-12-02 14:12:28 INFO  train model=unet variable=all stage=fit iteration=04/25 loss=0.7486 val_score=0.0147 elapsed=10.9s
+2026-12-02 14:12:39 INFO  train model=unet variable=all stage=fit iteration=05/25 loss=0.7365 val_score=-0.0631 elapsed=11.1s
+2026-12-02 14:12:50 INFO  train model=unet variable=all stage=fit iteration=06/25 loss=0.8086 val_score=0.0112 elapsed=10.9s
+2026-12-02 14:13:01 INFO  train model=unet variable=all stage=fit iteration=07/25 loss=0.7358 val_score=0.0406 elapsed=11.1s
+2026-12-02 14:13:12 INFO  train model=unet variable=all stage=fit iteration=08/25 loss=0.6740 val_score=0.0455 elapsed=11.1s
+2026-12-02 14:13:23 INFO  train model=unet variable=all stage=fit iteration=09/25 loss=0.6504 val_score=0.0596 elapsed=11.0s
+2026-12-02 14:13:34 INFO  train model=unet variable=all stage=fit iteration=10/25 loss=0.6271 val_score=0.0717 elapsed=10.9s
+2026-12-02 14:13:45 INFO  train model=unet variable=all stage=fit iteration=11/25 loss=0.6134 val_score=0.0763 elapsed=11.0s
+2026-12-02 14:13:56 INFO  train model=unet variable=all stage=fit iteration=12/25 loss=0.6008 val_score=0.0974 elapsed=10.9s
+2026-12-02 14:14:07 INFO  train model=unet variable=all stage=fit iteration=13/25 loss=0.5946 val_score=0.0716 elapsed=11.0s
+2026-12-02 14:14:18 INFO  train model=unet variable=all stage=fit iteration=14/25 loss=0.5901 val_score=0.0891 elapsed=11.0s
+2026-12-02 14:14:29 INFO  train model=unet variable=all stage=fit iteration=15/25 loss=0.5792 val_score=0.0950 elapsed=11.0s
+2026-12-02 14:14:40 INFO  train model=unet variable=all stage=fit iteration=16/25 loss=0.5735 val_score=0.1025 elapsed=11.1s
+2026-12-02 14:14:51 INFO  train model=unet variable=all stage=fit iteration=17/25 loss=0.5628 val_score=0.1019 elapsed=11.1s
+2026-12-02 14:15:02 INFO  train model=unet variable=all stage=fit iteration=18/25 loss=0.5581 val_score=0.1068 elapsed=10.8s
+2026-12-02 14:15:13 INFO  train model=unet variable=all stage=fit iteration=19/25 loss=0.5543 val_score=0.1084 elapsed=11.5s
+2026-12-02 14:15:24 INFO  train model=unet variable=all stage=fit iteration=20/25 loss=0.5481 val_score=0.1072 elapsed=11.2s
+2026-12-02 14:15:36 INFO  train model=unet variable=all stage=fit iteration=21/25 loss=0.5438 val_score=0.1120 elapsed=11.4s
+2026-12-02 14:15:47 INFO  train model=unet variable=all stage=fit iteration=22/25 loss=0.5405 val_score=0.1132 elapsed=11.6s
+2026-12-02 14:15:59 INFO  train model=unet variable=all stage=fit iteration=23/25 loss=0.5370 val_score=0.1131 elapsed=11.3s
+2026-12-02 14:16:10 INFO  train model=unet variable=all stage=fit iteration=24/25 loss=0.5358 val_score=0.1136 elapsed=11.5s
+2026-12-02 14:16:22 INFO  train model=unet variable=all stage=fit iteration=25/25 loss=0.5347 val_score=0.1143 elapsed=11.5s
+2026-12-02 14:16:22 INFO  F2 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 48, 'probe_train_examples': 1292, 'refit_train_examples': 1520, 'selected_updates': 1025, 'epochs': 21}
+2026-12-02 14:16:35 INFO  train model=unet variable=all stage=fit iteration=01/21 loss=0.9965 elapsed=12.9s
+2026-12-02 14:16:48 INFO  train model=unet variable=all stage=fit iteration=02/21 loss=0.8766 elapsed=12.7s
+2026-12-02 14:17:00 INFO  train model=unet variable=all stage=fit iteration=03/21 loss=0.7978 elapsed=12.6s
+2026-12-02 14:17:13 INFO  train model=unet variable=all stage=fit iteration=04/21 loss=0.7643 elapsed=12.5s
+2026-12-02 14:17:25 INFO  train model=unet variable=all stage=fit iteration=05/21 loss=0.7953 elapsed=12.3s
+2026-12-02 14:17:38 INFO  train model=unet variable=all stage=fit iteration=06/21 loss=1.1718 elapsed=12.8s
+2026-12-02 14:17:52 INFO  train model=unet variable=all stage=fit iteration=07/21 loss=241.8478 elapsed=14.4s
+2026-12-02 14:18:05 INFO  train model=unet variable=all stage=fit iteration=08/21 loss=1.0075 elapsed=13.2s
+2026-12-02 14:18:19 INFO  train model=unet variable=all stage=fit iteration=09/21 loss=1.0026 elapsed=13.4s
+2026-12-02 14:18:31 INFO  train model=unet variable=all stage=fit iteration=10/21 loss=0.9983 elapsed=12.6s
+2026-12-02 14:18:44 INFO  train model=unet variable=all stage=fit iteration=11/21 loss=0.9941 elapsed=12.9s
+2026-12-02 14:18:57 INFO  train model=unet variable=all stage=fit iteration=12/21 loss=0.9897 elapsed=12.7s
+2026-12-02 14:19:10 INFO  train model=unet variable=all stage=fit iteration=13/21 loss=0.9823 elapsed=13.2s
+2026-12-02 14:19:23 INFO  train model=unet variable=all stage=fit iteration=14/21 loss=0.9492 elapsed=13.1s
+2026-12-02 14:19:36 INFO  train model=unet variable=all stage=fit iteration=15/21 loss=0.9104 elapsed=12.4s
+2026-12-02 14:19:48 INFO  train model=unet variable=all stage=fit iteration=16/21 loss=0.8887 elapsed=12.3s
+2026-12-02 14:20:00 INFO  train model=unet variable=all stage=fit iteration=17/21 loss=0.8750 elapsed=12.2s
+2026-12-02 14:20:12 INFO  train model=unet variable=all stage=fit iteration=18/21 loss=0.8681 elapsed=12.4s
+2026-12-02 14:20:24 INFO  train model=unet variable=all stage=fit iteration=19/21 loss=0.8643 elapsed=12.0s
+2026-12-02 14:20:36 INFO  train model=unet variable=all stage=fit iteration=20/21 loss=0.8617 elapsed=12.0s
+2026-12-02 14:20:49 INFO  train model=unet variable=all stage=fit iteration=21/21 loss=0.8611 elapsed=12.1s
+2026-12-02 14:20:51 INFO  F2 predicciones guardadas para diagnóstico
+2026-12-02 14:20:53 INFO  F2 done score=0.0239 score_3h=0.0242 ratio={'RH': 0.894, 'T': 0.999, 'U': 1.012, 'V': 1.0} alpha*=0.75 fit=546.4s

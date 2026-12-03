@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-12-02,hybrid_ens_uv,/tmp/opencode/sub_hybrid_ens_uv.csv,0.47362,Ensamble: RH y V suman uv_v2 s0 a los 3 seeds del especialista; RH recortada a [0,100]; T=uv_v2+rt_anomaly x2; U=3 seeds. +0.00143 sobre hybrid_ens 0.47219; coincide en direccion con local +0.0023

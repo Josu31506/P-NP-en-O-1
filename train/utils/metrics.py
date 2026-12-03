@@ -32,6 +32,7 @@ def evaluate(pred: np.ndarray, true: np.ndarray, times: np.ndarray, clim: np.nda
     return {
         "n": int(len(pred)),
         "score": float(1.0 - ratio.mean()),
+        "score_by_variable": dict(zip(VARS, (float(1.0 - x) for x in ratio))),
         "rmse": dict(zip(VARS, (float(x) for x in r))),
         "rmse_clim": dict(zip(VARS, (float(x) for x in rc))),
         "ratio": dict(zip(VARS, (float(x) for x in ratio))),
@@ -86,6 +87,7 @@ class PooledEvaluator:
         return {
             "n": self.n,
             "score": float(1.0 - ratio.mean()),
+            "score_by_variable": dict(zip(VARS, (float(1.0 - x) for x in ratio))),
             "rmse": dict(zip(VARS, (float(x) for x in r))),
             "rmse_clim": dict(zip(VARS, (float(x) for x in rc))),
             "ratio": dict(zip(VARS, (float(x) for x in ratio))),

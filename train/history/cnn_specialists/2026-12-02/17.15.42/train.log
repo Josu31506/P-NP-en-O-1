@@ -1,0 +1,93 @@
+2026-12-02 17:15:42 INFO  run=2026-12-02/17.15.42 model=cnn_specialists seed=0
+2026-12-02 17:15:42 INFO  config={"batch_size": 32, "device": "auto", "epochs": 25, "epochs_per_var": null, "lr": 0.002, "recency_floor": 0.0, "recency_tau": null, "recency_vars": null, "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 80}
+2026-12-02 17:15:42 INFO  folds=['F2'] git=5971560
+2026-12-02 17:15:42 INFO  F2 train=1520 val=719 train=2024021800..2024043023 val=2024050100..2024053023
+2026-12-02 17:15:50 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/25 loss=0.9566 val_score=0.0042 elapsed=7.7s
+2026-12-02 17:15:58 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=02/25 loss=0.7529 val_score=0.0271 elapsed=7.6s
+2026-12-02 17:16:06 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=03/25 loss=0.6413 val_score=0.0686 elapsed=7.7s
+2026-12-02 17:16:13 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=04/25 loss=0.5819 val_score=0.0369 elapsed=7.7s
+2026-12-02 17:16:21 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=05/25 loss=0.5660 val_score=0.0392 elapsed=7.7s
+2026-12-02 17:16:29 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=06/25 loss=0.5577 val_score=0.0880 elapsed=7.7s
+2026-12-02 17:16:37 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=07/25 loss=0.5464 val_score=0.1189 elapsed=7.7s
+2026-12-02 17:16:44 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=08/25 loss=0.5050 val_score=0.0916 elapsed=7.7s
+2026-12-02 17:16:52 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=09/25 loss=0.4758 val_score=0.1094 elapsed=7.9s
+2026-12-02 17:17:00 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=10/25 loss=0.4671 val_score=0.1333 elapsed=7.7s
+2026-12-02 17:17:08 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=11/25 loss=0.4499 val_score=0.1603 elapsed=7.7s
+2026-12-02 17:17:15 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=12/25 loss=0.4290 val_score=0.1684 elapsed=7.7s
+2026-12-02 17:17:23 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=13/25 loss=0.4080 val_score=0.1602 elapsed=7.6s
+2026-12-02 17:17:31 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=14/25 loss=0.4006 val_score=0.1539 elapsed=7.7s
+2026-12-02 17:17:38 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=15/25 loss=0.3892 val_score=0.1707 elapsed=7.5s
+2026-12-02 17:17:46 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=16/25 loss=0.3739 val_score=0.1718 elapsed=7.7s
+2026-12-02 17:17:53 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=17/25 loss=0.3614 val_score=0.1840 elapsed=7.6s
+2026-12-02 17:18:01 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=18/25 loss=0.3504 val_score=0.1773 elapsed=7.7s
+2026-12-02 17:18:09 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=19/25 loss=0.3404 val_score=0.1817 elapsed=7.6s
+2026-12-02 17:18:16 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=20/25 loss=0.3309 val_score=0.1843 elapsed=7.5s
+2026-12-02 17:18:24 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=21/25 loss=0.3257 val_score=0.1844 elapsed=7.5s
+2026-12-02 17:18:32 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=22/25 loss=0.3222 val_score=0.1832 elapsed=7.8s
+2026-12-02 17:18:39 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=23/25 loss=0.3184 val_score=0.1862 elapsed=7.6s
+2026-12-02 17:18:47 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=24/25 loss=0.3163 val_score=0.1857 elapsed=7.8s
+2026-12-02 17:18:55 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=25/25 loss=0.3154 val_score=0.1860 elapsed=7.5s
+2026-12-02 17:19:02 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/25 loss=0.9684 val_score=0.0050 elapsed=7.5s
+2026-12-02 17:19:10 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=02/25 loss=0.8270 val_score=0.0348 elapsed=7.8s
+2026-12-02 17:19:18 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=03/25 loss=0.7595 val_score=0.0604 elapsed=7.6s
+2026-12-02 17:19:25 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=04/25 loss=0.7227 val_score=0.0753 elapsed=7.6s
+2026-12-02 17:19:33 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=05/25 loss=0.6808 val_score=0.0875 elapsed=7.5s
+2026-12-02 17:19:40 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=06/25 loss=0.6582 val_score=0.0821 elapsed=7.5s
+2026-12-02 17:19:48 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=07/25 loss=0.6618 val_score=0.0804 elapsed=7.5s
+2026-12-02 17:19:55 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=08/25 loss=0.7160 val_score=0.0895 elapsed=7.7s
+2026-12-02 17:20:03 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=09/25 loss=0.6223 val_score=0.0985 elapsed=7.5s
+2026-12-02 17:20:11 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=10/25 loss=0.6013 val_score=0.0853 elapsed=7.7s
+2026-12-02 17:20:18 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=11/25 loss=0.6035 val_score=0.0800 elapsed=7.7s
+2026-12-02 17:20:26 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=12/25 loss=0.5827 val_score=0.0735 elapsed=7.5s
+2026-12-02 17:20:33 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=13/25 loss=0.5703 val_score=0.1011 elapsed=7.6s
+2026-12-02 17:20:41 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=14/25 loss=0.5603 val_score=0.1071 elapsed=7.5s
+2026-12-02 17:20:48 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=15/25 loss=0.5525 val_score=0.1011 elapsed=7.6s
+2026-12-02 17:20:56 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=16/25 loss=0.5446 val_score=0.1152 elapsed=7.5s
+2026-12-02 17:21:04 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=17/25 loss=0.5361 val_score=0.1098 elapsed=7.8s
+2026-12-02 17:21:12 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=18/25 loss=0.5249 val_score=0.0994 elapsed=7.6s
+2026-12-02 17:21:19 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=19/25 loss=0.5173 val_score=0.1068 elapsed=7.6s
+2026-12-02 17:21:27 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=20/25 loss=0.5093 val_score=0.1168 elapsed=7.7s
+2026-12-02 17:21:34 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=21/25 loss=0.5050 val_score=0.1111 elapsed=7.7s
+2026-12-02 17:21:42 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=22/25 loss=0.5006 val_score=0.1137 elapsed=7.7s
+2026-12-02 17:21:50 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=23/25 loss=0.4975 val_score=0.1119 elapsed=7.7s
+2026-12-02 17:21:57 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=24/25 loss=0.4959 val_score=0.1132 elapsed=7.6s
+2026-12-02 17:22:05 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=25/25 loss=0.4951 val_score=0.1130 elapsed=7.6s
+2026-12-02 17:22:05 INFO  F2 refit con todo el train del fold: {'source': 'best_updates_per_var', 'steps_per_epoch': 48, 'probe_train_examples': 1292, 'refit_train_examples': 1520, 'selected_updates': {'RH': 943, 'T': 943, 'U': 820, 'V': 820}, 'epochs_per_var': {'RH': 20, 'T': 20, 'U': 17, 'V': 17}}
+2026-12-02 17:22:14 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=01/20 loss=0.9484 elapsed=8.4s
+2026-12-02 17:22:22 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=02/20 loss=0.7469 elapsed=8.6s
+2026-12-02 17:22:31 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=03/20 loss=0.6625 elapsed=8.8s
+2026-12-02 17:22:40 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=04/20 loss=0.5964 elapsed=8.6s
+2026-12-02 17:22:48 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=05/20 loss=0.5867 elapsed=8.6s
+2026-12-02 17:22:57 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=06/20 loss=0.5659 elapsed=8.6s
+2026-12-02 17:23:05 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=07/20 loss=0.5206 elapsed=8.5s
+2026-12-02 17:23:14 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=08/20 loss=0.4990 elapsed=8.5s
+2026-12-02 17:23:22 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=09/20 loss=0.4816 elapsed=8.5s
+2026-12-02 17:23:31 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=10/20 loss=0.4591 elapsed=8.6s
+2026-12-02 17:23:40 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=11/20 loss=0.4404 elapsed=8.6s
+2026-12-02 17:23:48 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=12/20 loss=0.4211 elapsed=8.5s
+2026-12-02 17:23:57 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=13/20 loss=0.4039 elapsed=8.8s
+2026-12-02 17:24:06 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=14/20 loss=0.3882 elapsed=8.7s
+2026-12-02 17:24:14 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=15/20 loss=0.3822 elapsed=8.6s
+2026-12-02 17:24:23 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=16/20 loss=0.3718 elapsed=8.6s
+2026-12-02 17:24:32 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=17/20 loss=0.3617 elapsed=8.7s
+2026-12-02 17:24:40 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=18/20 loss=0.3559 elapsed=8.7s
+2026-12-02 17:24:49 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=19/20 loss=0.3523 elapsed=8.9s
+2026-12-02 17:24:58 INFO  train model=cnn_specialists variable=RH,T stage=fit iteration=20/20 loss=0.3507 elapsed=8.7s
+2026-12-02 17:25:07 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=01/17 loss=0.9587 elapsed=8.6s
+2026-12-02 17:25:15 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=02/17 loss=0.8155 elapsed=8.7s
+2026-12-02 17:25:24 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=03/17 loss=0.7617 elapsed=8.5s
+2026-12-02 17:25:33 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=04/17 loss=0.7091 elapsed=8.6s
+2026-12-02 17:25:41 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=05/17 loss=0.6705 elapsed=8.6s
+2026-12-02 17:25:50 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=06/17 loss=0.6755 elapsed=8.5s
+2026-12-02 17:25:58 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=07/17 loss=0.6401 elapsed=8.5s
+2026-12-02 17:26:07 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=08/17 loss=0.6273 elapsed=8.4s
+2026-12-02 17:26:15 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=09/17 loss=0.6106 elapsed=8.3s
+2026-12-02 17:26:23 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=10/17 loss=0.5950 elapsed=8.4s
+2026-12-02 17:26:32 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=11/17 loss=0.5832 elapsed=8.3s
+2026-12-02 17:26:40 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=12/17 loss=0.5711 elapsed=8.5s
+2026-12-02 17:26:48 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=13/17 loss=0.5613 elapsed=8.4s
+2026-12-02 17:26:57 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=14/17 loss=0.5512 elapsed=8.5s
+2026-12-02 17:27:05 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=15/17 loss=0.5444 elapsed=8.4s
+2026-12-02 17:27:14 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=16/17 loss=0.5403 elapsed=8.5s
+2026-12-02 17:27:22 INFO  train model=cnn_specialists variable=U,V stage=fit iteration=17/17 loss=0.5384 elapsed=8.6s
+2026-12-02 17:27:27 INFO  F2 done score=0.2312 score_3h=0.2332 ratio={'RH': 0.614, 'T': 0.667, 'U': 0.865, 'V': 0.929} alpha*=1 fit=700.7s

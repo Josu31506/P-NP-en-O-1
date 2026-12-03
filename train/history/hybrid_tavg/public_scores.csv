@@ -1,0 +1,2 @@
+fecha,run,archivo,public_score,notas
+2026-12-01,hybrid_tavg,/tmp/opencode/sub_hybrid_tavg.csv,0.46205,Hibrido specialist(RH,U,V)+T medio(uv_v2+rt_anomaly); +0.00366 sobre specialist e18 0.45839; confirma transferencia de la ganancia T

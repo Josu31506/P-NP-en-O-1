@@ -1,0 +1,66 @@
+{
+  "cache": "/tmp/opencode/ens_cache",
+  "target": "OOF residual = WRF truth - hybrid_ens prediction",
+  "input": "current bilinearly upsampled GFS U/V",
+  "scored_hours_utc": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+  ],
+  "per_fold": {
+    "F1": {
+      "n_hours": 207,
+      "n_hour_cells": 507150,
+      "raw": {
+        "U_residual_vs_GFS_U": -0.10098238704223327,
+        "U_residual_vs_GFS_V": -0.07318950714240055,
+        "V_residual_vs_GFS_U": -0.05889693305187684,
+        "V_residual_vs_GFS_V": -0.06237604531199452
+      },
+      "demeaned_by_cell_hour": {
+        "U_residual_vs_GFS_U": -0.008545230932841482,
+        "U_residual_vs_GFS_V": -0.043884406015145934,
+        "V_residual_vs_GFS_U": -0.03576858845130555,
+        "V_residual_vs_GFS_V": -0.009087344027687575
+      }
+    },
+    "F2": {
+      "n_hours": 239,
+      "n_hour_cells": 585550,
+      "raw": {
+        "U_residual_vs_GFS_U": -0.1166102158836438,
+        "U_residual_vs_GFS_V": -0.10011667570725712,
+        "V_residual_vs_GFS_U": -0.03249711514652355,
+        "V_residual_vs_GFS_V": -0.02232837491910837
+      },
+      "demeaned_by_cell_hour": {
+        "U_residual_vs_GFS_U": 0.015449335052266349,
+        "U_residual_vs_GFS_V": -0.016657713289733495,
+        "V_residual_vs_GFS_U": 0.005256492957953692,
+        "V_residual_vs_GFS_V": 0.04687924415531578
+      }
+    },
+    "F3": {
+      "n_hours": 232,
+      "n_hour_cells": 568400,
+      "raw": {
+        "U_residual_vs_GFS_U": -0.0076267062949761395,
+        "U_residual_vs_GFS_V": -0.03249466495203668,
+        "V_residual_vs_GFS_U": 0.03241312504591772,
+        "V_residual_vs_GFS_V": 0.0569607077794845
+      },
+      "demeaned_by_cell_hour": {
+        "U_residual_vs_GFS_U": 0.05038580452416701,
+        "U_residual_vs_GFS_V": 0.008942571097352787,
+        "V_residual_vs_GFS_U": 0.020463121508551303,
+        "V_residual_vs_GFS_V": 0.03821794072936933
+      }
+    }
+  },
+  "note": "Cell/hour demeaning uses each validation fold's own means. It is descriptive only, not a deployable or leakage-free correction."
+}
