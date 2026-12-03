@@ -1,0 +1,7 @@
+fecha,run,archivo,public_score,notas
+2026-12-03,final_E_base_multiseed,/tmp/opencode/final_E_hybrid_ens_uv.csv,0.47160,hybrid_ens_uv fiel (spec e18 x3 + uv s2 + rt s1); sin trio
+2026-12-03,final_F_crossarch,/tmp/opencode/final_F_crossarch.csv,0.47678,E + trio 1-seed; sin deep_sr
+2026-12-03,final_F2_multiseed,/tmp/opencode/final_F2_multiseed.csv,0.47811,base multi-seed + trio 1-seed
+2026-12-03,final_F3_trio_multiseed,/tmp/opencode/final_F3_trio_multiseed.csv,0.47892,BEST: spec/uv/rt x3 + trio x3 seeds; supera 0.47861
+2026-12-03,final_A_incumbent_ds,/tmp/opencode/final_A_incumbent_ds.csv,0.45522,incumbente + deep_sr; deep_sr resta -0.022
+2026-12-03,final_B_greedy,/tmp/opencode/final_B_greedy.csv,0.45280,greedy por variable + deep_sr

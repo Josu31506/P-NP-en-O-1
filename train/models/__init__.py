@@ -23,6 +23,9 @@ from train.models.cnn_uv_v2 import CNNUVV2
 from train.models.cnn_rt_anomaly import CNNRTAnomaly
 from train.models.cnn_uv_longlag import CNNUVLongLag
 from train.models.cnn_sr import CNNSR
+from train.models.cnn_deep_sr import CNNDeepSR
+from train.models.cnn_wind_fine import CNNWindFine
+from train.models.cnn_affine import CNNAffine
 
 MODELS = {
     "climatology": Climatology,
@@ -47,6 +50,9 @@ MODELS = {
     "cnn_rt_anomaly": CNNRTAnomaly,
     "cnn_uv_longlag": CNNUVLongLag,
     "cnn_sr": CNNSR,
+    "cnn_deep_sr": CNNDeepSR,
+    "cnn_wind_fine": CNNWindFine,
+    "cnn_affine": CNNAffine,
 }
 
 __all__ = [
@@ -54,5 +60,5 @@ __all__ = [
     "UNetModel", "VAE", "VAECNN", "VAEPerVar", "LightGBMDownscaler", "LightGBMVAnomaly",
     "ConvLSTM", "FNO", "CNNSpecialists", "CNNSpecialistsVFocus", "CNNSingleVar",
     "CNNSpecialistsFoldEnsemble", "VAnomalyCNN", "CNNUVV2", "CNNRTAnomaly",
-    "CNNUVLongLag", "CNNSR", "MODELS",
+    "CNNUVLongLag", "CNNSR", "CNNDeepSR", "CNNWindFine", "CNNAffine", "MODELS",
 ]

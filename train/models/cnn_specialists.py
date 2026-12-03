@@ -9,6 +9,7 @@ import torch
 
 from train.models.base import Model
 from train.models.cnn import CNN, Net, _parse_vars
+from train.models.cnn_affine import AffineNet
 from train.utils.data import Split, VARS
 
 
@@ -18,18 +19,23 @@ GROUPS = ((0, 1), (2, 3))
 class _SpecialistCNN(CNN):
     """CNN con salida de dos variables; el resto del entrenamiento es CNN."""
 
-    def __init__(self, n_out: int = 2, out_vars: tuple[str, ...] | None = None, **kwargs):
+    def __init__(self, n_out: int = 2, out_vars: tuple[str, ...] | None = None,
+                 affine_head: bool = False, **kwargs):
         if int(n_out) != 2:
             raise ValueError("los especialistas de CNNSpecialists deben tener 2 salidas")
         super().__init__(**kwargs)
         self.out_vars = tuple(out_vars) if out_vars else VARS
+        self.affine_head = bool(affine_head)
         self.config["n_out"] = 2
         self.config["out_vars"] = list(self.out_vars)
+        self.config["affine_head"] = self.affine_head
 
     def _out_vars(self) -> tuple[str, ...]:
         return self.out_vars
 
     def _make_net(self) -> Net:
+        if self.affine_head:
+            return AffineNet(self.width, n_out=2, dropout=self.dropout)
         return Net(self.width, n_out=2, dropout=self.dropout)
 
 
@@ -55,6 +61,7 @@ class CNNSpecialists(Model):
         input_noise_std: float = 0.0,
         dropout: float = 0.0,
         mixup_alpha: float = 0.0,
+        affine_head: bool = False,
     ):
         self.width = int(width)
         self.epochs = int(epochs)
@@ -71,6 +78,7 @@ class CNNSpecialists(Model):
         self.input_noise_std = float(input_noise_std)
         self.dropout = float(dropout)
         self.mixup_alpha = float(mixup_alpha)
+        self.affine_head = bool(affine_head)
         self.config = {
             "width": self.width,
             "epochs": self.epochs,
@@ -87,6 +95,7 @@ class CNNSpecialists(Model):
             "input_noise_std": self.input_noise_std,
             "dropout": self.dropout,
             "mixup_alpha": self.mixup_alpha,
+            "affine_head": self.affine_head,
         }
 
     def _new_expert(self, group_index: int) -> _SpecialistCNN:
@@ -113,6 +122,7 @@ class CNNSpecialists(Model):
             dropout=self.dropout,
             mixup_alpha=self.mixup_alpha,
             out_vars=tuple(VARS[i] for i in group),
+            affine_head=self.affine_head,
         )
 
     def fit(self, split: Split) -> None:

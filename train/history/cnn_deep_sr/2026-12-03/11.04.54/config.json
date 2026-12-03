@@ -1,0 +1,38 @@
+{
+  "model": "cnn_deep_sr",
+  "class": "train.models.cnn_deep_sr.CNNDeepSR",
+  "config": {
+    "width": 64,
+    "epochs": 30,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "refine_width": 48,
+    "dilations": [
+      1,
+      2,
+      1,
+      2
+    ],
+    "dropout": 0.0,
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null,
+    "input_noise_std": 0.0,
+    "mixup_alpha": 0.0
+  },
+  "seed": 0,
+  "folds": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "note": "deep_sr full 3 folds seed0",
+  "save_models": true,
+  "git_commit": "b5e756a",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-03T11:04:54"
+}

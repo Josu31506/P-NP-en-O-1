@@ -1,0 +1,30 @@
+{
+  "model": "cnn_wind_fine",
+  "class": "train.models.cnn_wind_fine.CNNWindFine",
+  "config": {
+    "width": 48,
+    "epochs": 30,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.15,
+    "seed": 0,
+    "device": "auto",
+    "increment_base": "mix",
+    "dropout": 0.0,
+    "input_noise_std": 0.0,
+    "mixup_alpha": 0.0,
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null
+  },
+  "seed": 0,
+  "folds": [
+    "F3"
+  ],
+  "note": "wind_fine mix-increment F3",
+  "save_models": false,
+  "git_commit": "b5e756a",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-03T12:35:09"
+}

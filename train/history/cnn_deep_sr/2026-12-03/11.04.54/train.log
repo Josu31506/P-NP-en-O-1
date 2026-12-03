@@ -1,0 +1,162 @@
+2026-12-03 11:04:54 INFO  run=2026-12-03/11.04.54 model=cnn_deep_sr seed=0
+2026-12-03 11:04:54 INFO  config={"batch_size": 32, "device": "auto", "dilations": [1, 2, 1, 2], "dropout": 0.0, "epochs": 30, "input_noise_std": 0.0, "lr": 0.002, "mixup_alpha": 0.0, "recency_floor": 0.0, "recency_tau": null, "recency_vars": null, "refine_width": 48, "seed": 0, "val_frac": 0.15, "weight_decay": 0.0001, "width": 64}
+2026-12-03 11:04:54 INFO  folds=['F1', 'F2', 'F3'] git=b5e756a
+2026-12-03 11:04:54 INFO  F1 train=903 val=617 train=2024021800..2024033121 val=2024040100..2024043023
+2026-12-03 11:05:06 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/30 loss=0.9885 val_score=0.0162 elapsed=11.1s
+2026-12-03 11:05:17 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/30 loss=0.8702 val_score=0.0635 elapsed=10.8s
+2026-12-03 11:05:28 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/30 loss=0.7523 val_score=0.1073 elapsed=11.1s
+2026-12-03 11:05:39 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/30 loss=0.6642 val_score=0.1319 elapsed=11.7s
+2026-12-03 11:05:50 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/30 loss=0.6272 val_score=0.1449 elapsed=10.9s
+2026-12-03 11:06:01 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/30 loss=0.5799 val_score=0.1550 elapsed=10.6s
+2026-12-03 11:06:12 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/30 loss=0.5614 val_score=0.1865 elapsed=10.9s
+2026-12-03 11:06:22 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/30 loss=0.5512 val_score=0.1701 elapsed=10.5s
+2026-12-03 11:06:33 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/30 loss=0.5431 val_score=0.1479 elapsed=10.6s
+2026-12-03 11:06:43 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/30 loss=0.5073 val_score=0.1754 elapsed=10.3s
+2026-12-03 11:06:53 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/30 loss=0.4914 val_score=0.1830 elapsed=10.3s
+2026-12-03 11:07:04 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/30 loss=0.4746 val_score=0.1755 elapsed=10.3s
+2026-12-03 11:07:15 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/30 loss=0.4665 val_score=0.1654 elapsed=10.9s
+2026-12-03 11:07:26 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/30 loss=0.4554 val_score=0.1901 elapsed=11.4s
+2026-12-03 11:07:37 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/30 loss=0.4420 val_score=0.1720 elapsed=10.9s
+2026-12-03 11:07:48 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/30 loss=0.4328 val_score=0.1850 elapsed=10.6s
+2026-12-03 11:07:59 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/30 loss=0.4219 val_score=0.1756 elapsed=10.9s
+2026-12-03 11:08:10 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=18/30 loss=0.4137 val_score=0.1853 elapsed=11.2s
+2026-12-03 11:08:20 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=19/30 loss=0.4109 val_score=0.1860 elapsed=10.5s
+2026-12-03 11:08:31 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=20/30 loss=0.3973 val_score=0.1859 elapsed=10.4s
+2026-12-03 11:08:41 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=21/30 loss=0.3864 val_score=0.1971 elapsed=10.3s
+2026-12-03 11:08:51 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=22/30 loss=0.3781 val_score=0.1843 elapsed=10.3s
+2026-12-03 11:09:01 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=23/30 loss=0.3726 val_score=0.1808 elapsed=10.3s
+2026-12-03 11:09:12 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=24/30 loss=0.3667 val_score=0.1795 elapsed=10.3s
+2026-12-03 11:09:22 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=25/30 loss=0.3610 val_score=0.1803 elapsed=10.3s
+2026-12-03 11:09:32 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=26/30 loss=0.3557 val_score=0.1809 elapsed=10.2s
+2026-12-03 11:09:42 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=27/30 loss=0.3513 val_score=0.1832 elapsed=10.1s
+2026-12-03 11:09:52 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=28/30 loss=0.3484 val_score=0.1791 elapsed=10.2s
+2026-12-03 11:10:03 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=29/30 loss=0.3471 val_score=0.1804 elapsed=10.4s
+2026-12-03 11:10:13 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=30/30 loss=0.3465 val_score=0.1804 elapsed=10.2s
+2026-12-03 11:10:13 INFO  F1 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 29, 'probe_train_examples': 768, 'refit_train_examples': 903, 'selected_updates': 504, 'epochs': 17}
+2026-12-03 11:10:25 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/17 loss=0.9784 elapsed=11.3s
+2026-12-03 11:10:36 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/17 loss=0.8166 elapsed=11.4s
+2026-12-03 11:10:47 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/17 loss=0.7086 elapsed=11.2s
+2026-12-03 11:10:58 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/17 loss=0.6271 elapsed=11.2s
+2026-12-03 11:11:10 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/17 loss=0.5888 elapsed=11.3s
+2026-12-03 11:11:21 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/17 loss=0.5564 elapsed=11.2s
+2026-12-03 11:11:32 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/17 loss=0.5393 elapsed=11.3s
+2026-12-03 11:11:43 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/17 loss=0.5217 elapsed=11.2s
+2026-12-03 11:11:55 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/17 loss=0.5010 elapsed=11.1s
+2026-12-03 11:12:06 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/17 loss=0.4951 elapsed=11.3s
+2026-12-03 11:12:17 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/17 loss=0.4821 elapsed=11.4s
+2026-12-03 11:12:29 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/17 loss=0.4611 elapsed=11.4s
+2026-12-03 11:12:40 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/17 loss=0.4525 elapsed=11.3s
+2026-12-03 11:12:52 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/17 loss=0.4414 elapsed=11.8s
+2026-12-03 11:13:03 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/17 loss=0.4361 elapsed=11.6s
+2026-12-03 11:13:15 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/17 loss=0.4327 elapsed=11.7s
+2026-12-03 11:13:27 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/17 loss=0.4311 elapsed=11.5s
+2026-12-03 11:13:30 INFO  F1 modelo final guardado en /home/fabricio/P-NP-en-O-1/train/history/cnn_deep_sr/2026-12-03/11.04.54/F1/model.pt
+2026-12-03 11:13:30 INFO  F1 predicciones guardadas para diagnóstico
+2026-12-03 11:13:31 INFO  F1 done score=0.1283 score_3h=0.1310 ratio={'RH': 0.85, 'T': 0.87, 'U': 0.827, 'V': 0.939} alpha*=0.75 fit=512.7s
+2026-12-03 11:13:31 INFO  F2 train=1520 val=719 train=2024021800..2024043023 val=2024050100..2024053023
+2026-12-03 11:13:49 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/30 loss=0.9780 val_score=0.0026 elapsed=17.9s
+2026-12-03 11:14:07 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/30 loss=0.8325 val_score=0.0228 elapsed=18.0s
+2026-12-03 11:14:25 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/30 loss=0.7368 val_score=0.0517 elapsed=17.6s
+2026-12-03 11:14:42 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/30 loss=0.6759 val_score=0.0595 elapsed=17.5s
+2026-12-03 11:15:00 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/30 loss=0.6429 val_score=0.0637 elapsed=17.7s
+2026-12-03 11:15:18 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/30 loss=0.6277 val_score=0.0474 elapsed=17.7s
+2026-12-03 11:15:35 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/30 loss=0.6107 val_score=0.0876 elapsed=17.8s
+2026-12-03 11:15:53 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/30 loss=0.5830 val_score=0.0922 elapsed=17.6s
+2026-12-03 11:16:11 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/30 loss=0.5645 val_score=0.0910 elapsed=17.8s
+2026-12-03 11:16:28 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/30 loss=0.5542 val_score=0.1151 elapsed=17.6s
+2026-12-03 11:16:46 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/30 loss=0.5325 val_score=0.1218 elapsed=17.7s
+2026-12-03 11:17:04 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/30 loss=0.5199 val_score=0.1315 elapsed=17.6s
+2026-12-03 11:17:21 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/30 loss=0.5084 val_score=0.1282 elapsed=17.6s
+2026-12-03 11:17:39 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/30 loss=0.4977 val_score=0.1294 elapsed=17.6s
+2026-12-03 11:17:56 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/30 loss=0.4849 val_score=0.1197 elapsed=17.6s
+2026-12-03 11:18:14 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/30 loss=0.4755 val_score=0.1459 elapsed=17.5s
+2026-12-03 11:18:31 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/30 loss=0.4628 val_score=0.1412 elapsed=17.5s
+2026-12-03 11:18:49 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=18/30 loss=0.4497 val_score=0.1418 elapsed=17.6s
+2026-12-03 11:19:07 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=19/30 loss=0.4385 val_score=0.1455 elapsed=17.5s
+2026-12-03 11:19:24 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=20/30 loss=0.4282 val_score=0.1438 elapsed=17.4s
+2026-12-03 11:19:41 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=21/30 loss=0.4232 val_score=0.1461 elapsed=17.5s
+2026-12-03 11:19:59 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=22/30 loss=0.4119 val_score=0.1464 elapsed=17.8s
+2026-12-03 11:20:17 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=23/30 loss=0.4027 val_score=0.1466 elapsed=17.6s
+2026-12-03 11:20:34 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=24/30 loss=0.3952 val_score=0.1487 elapsed=17.3s
+2026-12-03 11:20:52 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=25/30 loss=0.3879 val_score=0.1463 elapsed=17.4s
+2026-12-03 11:21:09 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=26/30 loss=0.3818 val_score=0.1475 elapsed=17.5s
+2026-12-03 11:21:26 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=27/30 loss=0.3770 val_score=0.1465 elapsed=17.3s
+2026-12-03 11:21:44 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=28/30 loss=0.3745 val_score=0.1484 elapsed=17.9s
+2026-12-03 11:22:02 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=29/30 loss=0.3720 val_score=0.1478 elapsed=18.0s
+2026-12-03 11:22:20 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=30/30 loss=0.3712 val_score=0.1480 elapsed=17.5s
+2026-12-03 11:22:20 INFO  F2 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 48, 'probe_train_examples': 1292, 'refit_train_examples': 1520, 'selected_updates': 984, 'epochs': 20}
+2026-12-03 11:22:39 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/20 loss=0.9644 elapsed=19.4s
+2026-12-03 11:22:59 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/20 loss=0.8138 elapsed=19.6s
+2026-12-03 11:23:18 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/20 loss=0.7254 elapsed=19.3s
+2026-12-03 11:23:38 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/20 loss=0.6712 elapsed=19.8s
+2026-12-03 11:23:58 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/20 loss=0.6487 elapsed=19.8s
+2026-12-03 11:24:18 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/20 loss=0.6234 elapsed=19.7s
+2026-12-03 11:24:37 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/20 loss=0.5922 elapsed=19.6s
+2026-12-03 11:24:57 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/20 loss=0.5766 elapsed=19.3s
+2026-12-03 11:25:16 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/20 loss=0.5664 elapsed=19.6s
+2026-12-03 11:25:36 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/20 loss=0.5380 elapsed=19.6s
+2026-12-03 11:25:55 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/20 loss=0.5229 elapsed=19.7s
+2026-12-03 11:26:15 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/20 loss=0.5087 elapsed=19.3s
+2026-12-03 11:26:34 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/20 loss=0.5013 elapsed=19.5s
+2026-12-03 11:26:54 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/20 loss=0.4868 elapsed=19.4s
+2026-12-03 11:27:13 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/20 loss=0.4772 elapsed=19.5s
+2026-12-03 11:27:33 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/20 loss=0.4708 elapsed=19.4s
+2026-12-03 11:27:52 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/20 loss=0.4616 elapsed=19.4s
+2026-12-03 11:28:11 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=18/20 loss=0.4560 elapsed=19.4s
+2026-12-03 11:28:31 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=19/20 loss=0.4521 elapsed=19.7s
+2026-12-03 11:28:50 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=20/20 loss=0.4503 elapsed=19.2s
+2026-12-03 11:28:54 INFO  F2 modelo final guardado en /home/fabricio/P-NP-en-O-1/train/history/cnn_deep_sr/2026-12-03/11.04.54/F2/model.pt
+2026-12-03 11:28:54 INFO  F2 predicciones guardadas para diagnóstico
+2026-12-03 11:28:55 INFO  F2 done score=0.2261 score_3h=0.2284 ratio={'RH': 0.607, 'T': 0.679, 'U': 0.877, 'V': 0.933} alpha*=1 fit=919.4s
+2026-12-03 11:28:55 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-12-03 11:29:22 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/30 loss=0.9641 val_score=0.0300 elapsed=26.1s
+2026-12-03 11:29:48 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/30 loss=0.8278 val_score=0.0931 elapsed=25.8s
+2026-12-03 11:30:14 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/30 loss=0.7511 val_score=0.1147 elapsed=25.9s
+2026-12-03 11:30:40 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/30 loss=0.6987 val_score=0.1535 elapsed=26.5s
+2026-12-03 11:31:06 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/30 loss=0.6656 val_score=0.2090 elapsed=26.2s
+2026-12-03 11:31:32 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/30 loss=0.6405 val_score=0.2233 elapsed=26.0s
+2026-12-03 11:31:58 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/30 loss=0.6176 val_score=0.2404 elapsed=26.1s
+2026-12-03 11:32:24 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/30 loss=0.6020 val_score=0.2282 elapsed=25.9s
+2026-12-03 11:32:51 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/30 loss=0.5802 val_score=0.2599 elapsed=26.2s
+2026-12-03 11:33:16 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/30 loss=0.5634 val_score=0.2727 elapsed=25.9s
+2026-12-03 11:33:42 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/30 loss=0.5519 val_score=0.2855 elapsed=25.9s
+2026-12-03 11:34:08 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/30 loss=0.5379 val_score=0.2794 elapsed=26.1s
+2026-12-03 11:34:34 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/30 loss=0.5232 val_score=0.2932 elapsed=25.9s
+2026-12-03 11:35:00 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/30 loss=0.5054 val_score=0.2944 elapsed=26.0s
+2026-12-03 11:35:26 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/30 loss=0.4985 val_score=0.2944 elapsed=25.7s
+2026-12-03 11:35:52 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/30 loss=0.4844 val_score=0.2834 elapsed=26.1s
+2026-12-03 11:36:18 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/30 loss=0.4764 val_score=0.2939 elapsed=26.2s
+2026-12-03 11:36:44 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=18/30 loss=0.4636 val_score=0.2957 elapsed=26.1s
+2026-12-03 11:37:10 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=19/30 loss=0.4504 val_score=0.2977 elapsed=25.9s
+2026-12-03 11:37:36 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=20/30 loss=0.4420 val_score=0.3020 elapsed=26.0s
+2026-12-03 11:38:02 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=21/30 loss=0.4317 val_score=0.2962 elapsed=26.1s
+2026-12-03 11:38:28 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=22/30 loss=0.4220 val_score=0.2802 elapsed=26.1s
+2026-12-03 11:38:55 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=23/30 loss=0.4121 val_score=0.2954 elapsed=26.5s
+2026-12-03 11:39:21 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=24/30 loss=0.4041 val_score=0.2919 elapsed=26.2s
+2026-12-03 11:39:47 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=25/30 loss=0.3975 val_score=0.2894 elapsed=25.7s
+2026-12-03 11:40:13 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=26/30 loss=0.3912 val_score=0.2953 elapsed=26.1s
+2026-12-03 11:40:39 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=27/30 loss=0.3862 val_score=0.2974 elapsed=25.8s
+2026-12-03 11:41:05 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=28/30 loss=0.3828 val_score=0.2950 elapsed=26.1s
+2026-12-03 11:41:31 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=29/30 loss=0.3808 val_score=0.2939 elapsed=26.0s
+2026-12-03 11:41:57 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=30/30 loss=0.3798 val_score=0.2942 elapsed=25.9s
+2026-12-03 11:41:57 INFO  F3 refit con todo el train del fold: {'source': 'best_updates', 'steps_per_epoch': 70, 'probe_train_examples': 1903, 'refit_train_examples': 2239, 'selected_updates': 1200, 'epochs': 17}
+2026-12-03 11:42:26 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=01/17 loss=0.9484 elapsed=28.6s
+2026-12-03 11:42:54 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=02/17 loss=0.7761 elapsed=28.0s
+2026-12-03 11:43:22 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=03/17 loss=0.6790 elapsed=28.1s
+2026-12-03 11:43:50 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=04/17 loss=0.6298 elapsed=27.9s
+2026-12-03 11:44:18 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=05/17 loss=0.5962 elapsed=27.9s
+2026-12-03 11:44:46 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=06/17 loss=0.5711 elapsed=28.0s
+2026-12-03 11:45:14 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=07/17 loss=0.5448 elapsed=28.0s
+2026-12-03 11:45:41 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=08/17 loss=0.5255 elapsed=27.6s
+2026-12-03 11:46:10 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=09/17 loss=0.5062 elapsed=28.2s
+2026-12-03 11:46:38 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=10/17 loss=0.4906 elapsed=28.0s
+2026-12-03 11:47:06 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=11/17 loss=0.4782 elapsed=28.0s
+2026-12-03 11:47:34 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=12/17 loss=0.4643 elapsed=27.9s
+2026-12-03 11:48:01 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=13/17 loss=0.4505 elapsed=27.8s
+2026-12-03 11:48:29 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=14/17 loss=0.4387 elapsed=28.0s
+2026-12-03 11:48:57 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=15/17 loss=0.4292 elapsed=27.7s
+2026-12-03 11:49:25 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=16/17 loss=0.4232 elapsed=27.8s
+2026-12-03 11:49:53 INFO  train model=cnn_deep_sr variable=all stage=fit iteration=17/17 loss=0.4204 elapsed=27.9s
+2026-12-03 11:49:56 INFO  F3 modelo final guardado en /home/fabricio/P-NP-en-O-1/train/history/cnn_deep_sr/2026-12-03/11.04.54/F3/model.pt
+2026-12-03 11:49:56 INFO  F3 predicciones guardadas para diagnóstico
+2026-12-03 11:49:57 INFO  F3 done score=0.3538 score_3h=0.3521 ratio={'RH': 0.426, 'T': 0.521, 'U': 0.772, 'V': 0.866} alpha*=1 fit=1257.3s

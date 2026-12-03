@@ -1,0 +1,45 @@
+{
+  "candidate": "final_crossarch_multiseed",
+  "created_at": "2026-12-03T19:40:00",
+  "status": "public_best_beats_protected",
+  "public_score": 0.47892,
+  "protected_previous": 0.47861,
+  "delta_vs_protected": 0.00031,
+  "composition": {
+    "base_E": {
+      "RH": "clip(mean(spec_e18_s0,s1,s2 ; uv_s0,s1,s2), 0, 100)",
+      "T": "mean(uv_s0,s1,s2 ; rt_s0,s1,s2)",
+      "U": "mean(spec_e18_s0,s1,s2)",
+      "V": "mean(spec_e18_s0,s1,s2 ; uv_s0,s1,s2)"
+    },
+    "trio": "mean(convlstm_s0,s1,s2 ; unet_s0,s1,s2 ; vae_per_var_s0,s1,s2)",
+    "final": {
+      "RH": "0.5*base_E + 0.5*trio, clip [0,100]",
+      "T": "base_E (el trió empeora T)",
+      "U": "0.5*base_E + 0.5*trio",
+      "V": "0.5*base_E + 0.5*trio"
+    }
+  },
+  "reproduction": {
+    "spec_e18": "cnn_specialists width64 epochs18 val_frac0 seeds0,1,2 (sin recencia)",
+    "uv_v2": "cnn_uv_v2 width64 epochs9 val_frac0 v_loss1.25 seeds0,1,2, out_vars RH,T,U,V",
+    "rt_anomaly": "cnn_rt_anomaly width64 epochs9 val_frac0 seeds0,1,2, out_vars RH,T",
+    "convlstm": "convlstm width64 epochs23 val_frac0 seeds0,1,2",
+    "unet": "unet width32 levels3 epochs25 val_frac0 seeds0,1,2",
+    "vae_per_var": "vae_per_var width32 latent8 epochs20 val_frac0 seeds0,1,2"
+  },
+  "ablation_public": {
+    "E_base_multiseed": 0.47160,
+    "F_crossarch_single_seed_trio": 0.47678,
+    "F2_crossarch_multiseed_base_single_trio": 0.47811,
+    "F3_full_multiseed_trio": 0.47892
+  },
+  "learnings": [
+    "deep_sr resta -0.022 en publico aunque ayude en F3: descartado.",
+    "El trio crossarch transfiere (+0.005 publico sobre la base).",
+    "Multi-seed del trio aporta +0.0008 sobre F2 (varianza, no senal).",
+    "Los weights.pt supervivientes son refits de 1 seed; el incumbente original era multi-seed, por eso no se reproducia."
+  ],
+  "submission": "/tmp/opencode/final_F3_trio_multiseed.csv",
+  "kaggle_ref": "59316008"
+}
