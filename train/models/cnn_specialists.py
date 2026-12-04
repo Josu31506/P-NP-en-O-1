@@ -29,6 +29,7 @@ class _SpecialistCNN(CNN):
         self.config["n_out"] = 2
         self.config["out_vars"] = list(self.out_vars)
         self.config["affine_head"] = self.affine_head
+        self.config["official_metric"] = self.official_metric
 
     def _out_vars(self) -> tuple[str, ...]:
         return self.out_vars
@@ -62,6 +63,7 @@ class CNNSpecialists(Model):
         dropout: float = 0.0,
         mixup_alpha: float = 0.0,
         affine_head: bool = False,
+        official_metric: bool = False,
     ):
         self.width = int(width)
         self.epochs = int(epochs)
@@ -79,6 +81,7 @@ class CNNSpecialists(Model):
         self.dropout = float(dropout)
         self.mixup_alpha = float(mixup_alpha)
         self.affine_head = bool(affine_head)
+        self.official_metric = bool(official_metric)
         self.config = {
             "width": self.width,
             "epochs": self.epochs,
@@ -96,6 +99,7 @@ class CNNSpecialists(Model):
             "dropout": self.dropout,
             "mixup_alpha": self.mixup_alpha,
             "affine_head": self.affine_head,
+            "official_metric": self.official_metric,
         }
 
     def _new_expert(self, group_index: int) -> _SpecialistCNN:
@@ -123,6 +127,7 @@ class CNNSpecialists(Model):
             mixup_alpha=self.mixup_alpha,
             out_vars=tuple(VARS[i] for i in group),
             affine_head=self.affine_head,
+            official_metric=self.official_metric,
         )
 
     def fit(self, split: Split) -> None:

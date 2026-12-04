@@ -29,6 +29,7 @@ class CNNRTAnomaly(CNNUVV2):
         use_div_vort: bool = False,
         n_lags: int = 3,
         out_vars: tuple[str, ...] | str = ("RH", "T"),
+        official_metric: bool = False,
     ):
         super().__init__(
             width=width,
@@ -43,4 +44,5 @@ class CNNRTAnomaly(CNNUVV2):
             use_div_vort=use_div_vort,
             n_lags=n_lags,
             out_vars=out_vars,
+            official_metric=official_metric,
         )

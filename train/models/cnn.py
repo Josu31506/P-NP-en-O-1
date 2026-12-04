@@ -14,7 +14,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from train.utils.data import Split, VARS, hour_of_day, make_windows
-from train.utils.metrics import climatology, rmse
+from train.utils.metrics import OFFICIAL_CLIM_RMSE, climatology, rmse
 from train.models.base import Model
 from train.utils.common import log_fit_progress
 
@@ -132,6 +132,7 @@ class CNN(Model):
         input_noise_std: float = 0.0,
         dropout: float = 0.0,
         mixup_alpha: float = 0.0,
+        official_metric: bool = False,
     ):
         self.width = int(width)
         self.epochs = int(epochs)
@@ -151,6 +152,7 @@ class CNN(Model):
         self.input_noise_std = float(input_noise_std)
         self.dropout = float(dropout)
         self.mixup_alpha = float(mixup_alpha)
+        self.official_metric = bool(official_metric)
         if not np.isfinite(self.input_noise_std) or self.input_noise_std < 0:
             raise ValueError("input_noise_std debe ser finito y >= 0")
         if not 0.0 <= self.dropout < 1.0:
@@ -215,9 +217,26 @@ class CNN(Model):
     def _y(self, Y: np.ndarray, h: np.ndarray, dev: str) -> torch.Tensor:
         return torch.as_tensor((Y - self.clim_[h]) / self.anom_sd_, dtype=torch.float32, device=dev)
 
+    def _channel_weights(self) -> np.ndarray | None:
+        """Pesos por variable para alinear la pérdida con el score oficial.
+
+        El score divide cada RMSE por una constante fija; variables con
+        constante pequeña (T, V) pesan más por unidad de error. Se normaliza a
+        media 1 para conservar la escala de la pérdida.
+        """
+        if not self.official_metric:
+            return None
+        out_vars = self._out_vars()
+        w = np.array([1.0 / OFFICIAL_CLIM_RMSE[v] for v in out_vars], dtype=np.float32)
+        return w / w.mean()
+
     def _loss(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
         """Pérdida supervisada; subclases pueden ponderar canales específicos."""
-        return F.mse_loss(pred, target)
+        w = self._channel_weights()
+        if w is None:
+            return F.mse_loss(pred, target)
+        weights = pred.new_tensor(w).view(1, 1, 1, -1)
+        return ((pred - target).square() * weights).mean()
 
     def _out_vars(self) -> tuple[str, ...]:
         """Nombres de las variables de salida, en el orden de los canales."""
@@ -254,6 +273,9 @@ class CNN(Model):
     ) -> torch.Tensor:
         """MSE ponderada: recencia solo en `channels`, uniforme en el resto."""
         se = (pred - target) ** 2
+        cw = self._channel_weights()
+        if cw is not None:
+            se = se * pred.new_tensor(cw).view(1, 1, 1, -1)
         n_out = pred.shape[-1]
         w = torch.as_tensor(sw, dtype=pred.dtype, device=pred.device).view(-1, 1, 1, 1)
         if len(channels) < n_out:
@@ -297,6 +319,9 @@ class CNN(Model):
         clim_ = self.clim_ if clim is None else clim
         pred = self._predict(W, h, tf, clim=clim_, anom_sd=anom_sd)
         r = rmse(pred, Y)
+        if self.official_metric:
+            denom = np.array([OFFICIAL_CLIM_RMSE[v] for v in self._out_vars()])
+            return float(1.0 - (r / denom).mean())
         rc = rmse(clim_[h], Y)
         return float(1.0 - (r / rc).mean())
 

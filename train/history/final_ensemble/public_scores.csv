@@ -5,3 +5,6 @@ fecha,run,archivo,public_score,notas
 2026-12-03,final_F3_trio_multiseed,/tmp/opencode/final_F3_trio_multiseed.csv,0.47892,BEST: spec/uv/rt x3 + trio x3 seeds; supera 0.47861
 2026-12-03,final_A_incumbent_ds,/tmp/opencode/final_A_incumbent_ds.csv,0.45522,incumbente + deep_sr; deep_sr resta -0.022
 2026-12-03,final_B_greedy,/tmp/opencode/final_B_greedy.csv,0.45280,greedy por variable + deep_sr
+2026-12-04,final_F4_uv_oficial,/tmp/opencode/final_F4_uv_oficial.csv,0.47923,uv_v2 con perdida ponderada por score oficial (3 seeds 12 ep); nuevo mejor +0.00031 sobre F3
+2026-12-04,final_F4_uv_rt_oficial,/tmp/opencode/final_F4_uv_rt_oficial.csv,0.47904,uv + rt oficiales; rt oficial resta -0.00019 vs uv solo
+2026-12-04,final_F4_uv_oficial_mix,/tmp/opencode/final_F4_uv_oficial_mix.csv,0.47950,BEST: mezcla 50/50 uv previo + uv oficial; +0.00058 sobre F3

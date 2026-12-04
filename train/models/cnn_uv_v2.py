@@ -31,7 +31,7 @@ import torch.nn.functional as F
 from train.models.cnn import CNN
 from train.utils.common import log_fit_progress
 from train.utils.data import VARS, Split, climatology, hour_of_day, make_windows
-from train.utils.metrics import rmse
+from train.utils.metrics import OFFICIAL_CLIM_RMSE, rmse
 
 log = logging.getLogger(__name__)
 
@@ -152,13 +152,14 @@ class CNNUVV2(CNN):
         input_noise_std: float = 0.0,
         dropout: float = 0.0,
         mixup_alpha: float = 0.0,
+        official_metric: bool = False,
     ):
         super().__init__(
             width=width, epochs=epochs, batch_size=batch_size, lr=lr,
             weight_decay=weight_decay, val_frac=val_frac, seed=seed, device=device,
             recency_tau=recency_tau, recency_floor=recency_floor,
             recency_vars=recency_vars, input_noise_std=input_noise_std,
-            dropout=dropout, mixup_alpha=mixup_alpha,
+            dropout=dropout, mixup_alpha=mixup_alpha, official_metric=official_metric,
         )
         if (
             self.recency_tau is not None
@@ -186,6 +187,7 @@ class CNNUVV2(CNN):
             "use_advection": self.use_advection,
             "n_lags": self.n_lags,
             "out_vars": self.out_vars,
+            "official_metric": self.official_metric,
         })
 
     # ------------------------------------------------------------------ red
@@ -210,9 +212,18 @@ class CNNUVV2(CNN):
 
     # -------------------------------------------------------------- pérdida
     def _loss(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-        if "V" not in self.out_vars or self.v_loss_weight == 1.0:
+        weights = np.ones(len(self.out_vars), dtype=np.float32)
+        if "V" in self.out_vars:
+            weights = np.array(
+                [self.v_loss_weight if v == "V" else 1.0 for v in self.out_vars],
+                dtype=np.float32,
+            )
+        if self.official_metric:
+            weights = weights * np.array(
+                [1.0 / OFFICIAL_CLIM_RMSE[v] for v in self.out_vars], dtype=np.float32
+            )
+        if np.allclose(weights, 1.0):
             return F.mse_loss(pred, target)
-        weights = [self.v_loss_weight if v == "V" else 1.0 for v in self.out_vars]
         w = pred.new_tensor(weights)
         w = w / w.mean()
         return ((pred - target).square() * w.view(1, 1, 1, -1)).mean()
@@ -260,6 +271,9 @@ class CNNUVV2(CNN):
         if mask.sum() < 8:
             mask = np.ones(len(h), dtype=bool)
         r = rmse(pred[mask], Y[mask])
+        if self.official_metric:
+            denom = np.array([OFFICIAL_CLIM_RMSE[v] for v in self.out_vars])
+            return float(1.0 - (r / denom).mean())
         rc = rmse(clim_[h[mask]], Y[mask])
         return float(1.0 - (r / np.maximum(rc, 1e-8)).mean())
 

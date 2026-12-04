@@ -75,6 +75,28 @@ predicciones OOF disponibles.)
   métrica oficial, así que no hay que regenerar la submission. F3 sigue
   siendo el envío #1 y F2 el #2.
 
+## Entrenamiento con la métrica oficial
+
+`official_metric=True` en `CNN`, `CNNUVV2`, `CNNRTAnomaly` y `CNNSpecialists`:
+
+- **pérdida**: MSE ponderada por `1/C_v` (normalizada a media 1). T y V pesan
+  mucho más por unidad de error que RH.
+- **selección de época**: `_internal_score` usa `1 - mean(RMSE_v/C_v)` en vez
+  de la climatología del fold.
+
+### `cnn_uv_v2` oficial (3 seeds, 12 épocas, full train)
+
+| Envío | Público | Δ vs F3 |
+|---|---:|---:|
+| F3 (referencia) | 0.47892 | — |
+| **F4 uv oficial** (ref `59324683`) | **0.47923** | **+0.00031** |
+| F4b uv + rt oficial | 0.47904 | +0.00012 |
+
+El mismo miembro `uv` con la pérdida alineada al score oficial mejora el ensamble.
+Añadir el `rt` oficial empeora un poco respecto a `uv` solo, así que se deja fuera.
+La diferencia es pequeña pero consistente con la hipótesis: T y V pesan más en
+la métrica real.
+
 ## Reproducción
 
 ```bash
