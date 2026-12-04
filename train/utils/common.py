@@ -20,6 +20,7 @@ RUNS_FIELDS = [
     "timestamp", "model", "run", "n_folds", "score_mean", "score_std",
     "score_F1", "score_F2", "score_F3", "score_F4",
     "score_3h_F1", "score_3h_F2", "score_3h_F3", "score_3h_F4", "score_3h_mean",
+    "score_official_3h_mean",
     "score_RH", "score_T", "score_U", "score_V",
     "score_3h_RH", "score_3h_T", "score_3h_U", "score_3h_V",
     "score_protocol",

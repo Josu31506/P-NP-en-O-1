@@ -6,7 +6,19 @@ import numpy as np
 
 from train.utils.data import VARS, climatology, hour_of_day
 
-__all__ = ["climatology", "rmse", "evaluate"]
+__all__ = [
+    "OFFICIAL_CLIM_RMSE",
+    "OFFICIAL_HOURS",
+    "climatology",
+    "rmse",
+    "evaluate",
+    "evaluate_official",
+]
+
+# Denominadores oficiales de Kaggle: RMSE de la climatología sobre el test
+# completo (2 jul - 4 ago 2024). El leaderboard NO renormaliza por el fold.
+OFFICIAL_CLIM_RMSE = {"RH": 25.360, "T": 2.0652, "U": 2.6776, "V": 2.0876}
+OFFICIAL_HOURS = (0, 3, 6, 9, 12, 15, 18, 21)
 
 
 def rmse(pred: np.ndarray, true: np.ndarray) -> np.ndarray:
@@ -37,6 +49,50 @@ def evaluate(pred: np.ndarray, true: np.ndarray, times: np.ndarray, clim: np.nda
         "rmse_clim": dict(zip(VARS, (float(x) for x in rc))),
         "ratio": dict(zip(VARS, (float(x) for x in ratio))),
         "bias": dict(zip(VARS, (float(x) for x in bias))),
+    }
+
+
+def evaluate_official(
+    pred: np.ndarray,
+    true: np.ndarray,
+    times: np.ndarray,
+    hours=OFFICIAL_HOURS,
+    constants: dict | None = None,
+) -> dict:
+    """Skill score con los denominadores fijos del leaderboard.
+
+    Kaggle divide el RMSE de cada variable entre el RMSE de la climatología
+    calculada sobre el test completo, no sobre el train del fold. Estas
+    constantes permiten reproducir la escala real del leaderboard de forma
+    local. La métrica es separable por variable: para cada una solo importa
+    su RMSE frente a su constante, así que el ranking por variable no cambia
+    al pasar de climatología-del-fold a constantes fijas.
+    """
+    const = OFFICIAL_CLIM_RMSE if constants is None else constants
+    missing = [v for v in VARS if v not in const]
+    if missing:
+        raise ValueError(f"faltan constantes para {missing}")
+
+    h = hour_of_day(times)
+    if hours is not None:
+        mask = np.isin(h, list(hours))
+        pred, true, h = pred[mask], true[mask], h[mask]
+    if len(pred) == 0:
+        raise ValueError("no hay observaciones en las horas seleccionadas")
+
+    r = rmse(pred, true)
+    denom = np.array([float(const[v]) for v in VARS], dtype=np.float64)
+    ratio = r / denom
+    bias = (pred - true).mean(axis=(0, 1, 2))
+    return {
+        "n": int(len(pred)),
+        "score": float(1.0 - ratio.mean()),
+        "score_by_variable": dict(zip(VARS, (float(1.0 - x) for x in ratio))),
+        "rmse": dict(zip(VARS, (float(x) for x in r))),
+        "rmse_clim": dict(zip(VARS, (float(x) for x in denom))),
+        "ratio": dict(zip(VARS, (float(x) for x in ratio))),
+        "bias": dict(zip(VARS, (float(x) for x in bias))),
+        "hours": tuple(sorted(set(int(x) for x in h))),
     }
 
 
@@ -90,6 +146,32 @@ class PooledEvaluator:
             "score_by_variable": dict(zip(VARS, (float(1.0 - x) for x in ratio))),
             "rmse": dict(zip(VARS, (float(x) for x in r))),
             "rmse_clim": dict(zip(VARS, (float(x) for x in rc))),
+            "ratio": dict(zip(VARS, (float(x) for x in ratio))),
+            "bias": dict(zip(VARS, (float(x) for x in bias))),
+        }
+
+    def compute_official(self, constants: dict | None = None) -> dict:
+        """Igual que `compute`, pero con los denominadores fijos de Kaggle.
+
+        El RMSE agrupado se calcula sumando SSE entre folds, que es lo correcto
+        para comparar contra una única constante del test completo.
+        """
+        if not self.n:
+            raise ValueError("no hay observaciones acumuladas")
+        const = OFFICIAL_CLIM_RMSE if constants is None else constants
+        missing = [v for v in VARS if v not in const]
+        if missing:
+            raise ValueError(f"faltan constantes para {missing}")
+        r = np.sqrt(self.sse / self.n)
+        denom = np.array([float(const[v]) for v in VARS], dtype=np.float64)
+        ratio = r / denom
+        bias = self.bias_sum / self.n
+        return {
+            "n": self.n,
+            "score": float(1.0 - ratio.mean()),
+            "score_by_variable": dict(zip(VARS, (float(1.0 - x) for x in ratio))),
+            "rmse": dict(zip(VARS, (float(x) for x in r))),
+            "rmse_clim": dict(zip(VARS, (float(x) for x in denom))),
             "ratio": dict(zip(VARS, (float(x) for x in ratio))),
             "bias": dict(zip(VARS, (float(x) for x in bias))),
         }

@@ -149,12 +149,16 @@ class CNNUVV2(CNN):
         recency_tau: float | None = None,
         recency_floor: float = 0.0,
         recency_vars: tuple[str, ...] | list[str] | str | None = None,
+        input_noise_std: float = 0.0,
+        dropout: float = 0.0,
+        mixup_alpha: float = 0.0,
     ):
         super().__init__(
             width=width, epochs=epochs, batch_size=batch_size, lr=lr,
             weight_decay=weight_decay, val_frac=val_frac, seed=seed, device=device,
             recency_tau=recency_tau, recency_floor=recency_floor,
-            recency_vars=recency_vars,
+            recency_vars=recency_vars, input_noise_std=input_noise_std,
+            dropout=dropout, mixup_alpha=mixup_alpha,
         )
         if (
             self.recency_tau is not None

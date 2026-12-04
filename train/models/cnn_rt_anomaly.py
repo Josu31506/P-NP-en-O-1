@@ -27,6 +27,7 @@ class CNNRTAnomaly(CNNUVV2):
         device: str = "auto",
         v_loss_weight: float = 1.0,
         use_div_vort: bool = False,
+        n_lags: int = 3,
         out_vars: tuple[str, ...] | str = ("RH", "T"),
     ):
         super().__init__(
@@ -40,5 +41,6 @@ class CNNRTAnomaly(CNNUVV2):
             device=device,
             v_loss_weight=v_loss_weight,
             use_div_vort=use_div_vort,
+            n_lags=n_lags,
             out_vars=out_vars,
         )

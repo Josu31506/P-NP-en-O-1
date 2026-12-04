@@ -19,7 +19,13 @@ from pathlib import Path
 import numpy as np
 
 from train.utils.data import VARS, hour_of_day, load_data, make_folds
-from train.utils.metrics import PooledEvaluator, alpha_sweep, climatology, evaluate
+from train.utils.metrics import (
+    PooledEvaluator,
+    alpha_sweep,
+    climatology,
+    evaluate,
+    evaluate_official,
+)
 from train.models import MODELS
 from train.utils.common import (
     HISTORY_DIR, append_runs_csv, git_commit, json_dump, parse_set, resolve_config,
@@ -234,6 +240,8 @@ def main() -> None:
         clim = climatology(split.Y[split.train_indices], train_times)
         m = evaluate(pred, true, eval_times, clim)
         m3 = evaluate(pred, true, eval_times, clim, hours=HOURS_3H)
+        # Misma predicción, escala real del leaderboard (constantes fijas).
+        mo = evaluate_official(pred, true, eval_times)
         sweep = alpha_sweep(pred, true, eval_times, clim, hours=HOURS_3H)
         best_alpha = max(sweep, key=lambda a: sweep[a]["score_3h"])
         if name in pooled_folds:
@@ -252,6 +260,8 @@ def main() -> None:
             "n_val": int(len(eval_times)),
             "score": m["score"],
             "score_3h": m3["score"],
+            "score_official_3h": mo["score"],
+            "score_official_3h_by_variable": mo["score_by_variable"],
             "score_by_variable": m["score_by_variable"],
             "score_3h_by_variable": m3["score_by_variable"],
             "rmse": m["rmse"],
@@ -261,6 +271,8 @@ def main() -> None:
             "rmse_3h": m3["rmse"],
             "rmse_clim_3h": m3["rmse_clim"],
             "ratio_3h": m3["ratio"],
+            "rmse_clim_official": mo["rmse_clim"],
+            "ratio_official_3h": mo["ratio"],
             "best_epoch": getattr(model, "best_epoch_", None),
             "best_epochs": getattr(model, "best_epochs_", None),
             "best_internal_score": getattr(model, "best_internal_score_", None),
@@ -275,14 +287,15 @@ def main() -> None:
         json_dump(doc, run_dir / name / "metrics.json")
         results[name] = doc
         log.info(
-            "%s done score=%.4f score_3h=%.4f ratio=%s alpha*=%s fit=%.1fs",
-            name, doc["score"], doc["score_3h"],
+            "%s done score=%.4f score_3h=%.4f official_3h=%.4f ratio=%s alpha*=%s fit=%.1fs",
+            name, doc["score"], doc["score_3h"], doc["score_official_3h"],
             {k: round(v, 3) for k, v in doc["ratio"].items()},
             best_alpha, fit_s,
         )
 
     pooled_all_result = pooled_all.compute()
     pooled_3h_result = pooled_3h.compute()
+    pooled_official_3h_result = pooled_3h.compute_official()
     selection_names = [f for f in fold_names if f in pooled_folds]
     alpha_mean = {
         a: evaluator.compute()["score"] for a, evaluator in pooled_alpha_3h.items()
@@ -299,11 +312,14 @@ def main() -> None:
         "score_max": float(max(results[n]["score"] for n in selection_names)),
         "score_3h_mean": pooled_3h_result["score"],
         "score_3h_by_variable": pooled_3h_result["score_by_variable"],
+        "score_official_3h_mean": pooled_official_3h_result["score"],
+        "score_official_3h_by_variable": pooled_official_3h_result["score_by_variable"],
         "score_3h_std": float(np.std([results[n]["score_3h"] for n in results])),
         "score_protocol": score_protocol,
         "pooled_folds": selection_names,
         "pooled_all": pooled_all_result,
         "pooled_3h": pooled_3h_result,
+        "pooled_official_3h": pooled_official_3h_result,
         "alpha_3h_mean": alpha_mean,
         "best_alpha_3h": best_alpha,
         "f4_diagnostic": "F4" in results,
@@ -336,6 +352,7 @@ def main() -> None:
         "score_mean": summary["score_mean"],
         "score_std": summary["score_std"],
         "score_3h_mean": summary["score_3h_mean"],
+        "score_official_3h_mean": summary["score_official_3h_mean"],
         "score_protocol": summary["score_protocol"],
         "best_alpha_3h": best_alpha,
         "best_updates": getattr(model, "best_updates_", None),
@@ -365,6 +382,7 @@ def main() -> None:
               f"  score_3h_by_variable={json.dumps(variable_scores, sort_keys=True)}")
     print(f"score_mean = {summary['score_mean']:.4f} ± {summary['score_std']:.4f}")
     print(f"score_3h_mean = {summary['score_3h_mean']:.4f}; mejor alpha (3h) = {best_alpha}")
+    print(f"score_official_3h_mean = {summary['score_official_3h_mean']:.4f}")
     print("score_3h_by_variable = " + json.dumps(
         {v: round(s, 4) for v, s in summary["score_3h_by_variable"].items()}, sort_keys=True))
     print(f"historial: {run_dir}")

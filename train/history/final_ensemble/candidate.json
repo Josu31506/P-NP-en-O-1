@@ -3,6 +3,8 @@
   "created_at": "2026-12-03T19:40:00",
   "status": "public_best_beats_protected",
   "public_score": 0.47892,
+  "metric": "score = 1 - mean_v(RMSE_v / C_v) con C fijo (RH 25.360, T 2.0652, U 2.6776, V 2.0876)",
+  "metric_check": "re-evaluado en F3 con constantes oficiales: el orden por variable no cambia; w optimo 0.45 bajo ambas escalas",
   "protected_previous": 0.47861,
   "delta_vs_protected": 0.00031,
   "composition": {

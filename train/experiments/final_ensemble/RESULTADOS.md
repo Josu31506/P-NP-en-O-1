@@ -45,6 +45,15 @@ Final:
 - El incumbente original no se reproducía porque sus `weights.pt` supervivientes
   eran refits de **una seed**, mientras el original era multi-seed.
 
+## Métrica oficial
+
+El `public_score` ya está en la escala real de Kaggle
+(`1 - mean_v(RMSE_v / C_v)` con `C` fijo). La validación local usaba la
+climatología del fold; al recalcular F3 con las constantes oficiales el orden
+por variable no cambia (la métrica es separable). Ver
+`train/experiments/official_metric/RESULTADOS.md`. La composición final no se
+modifica.
+
 ## Reproducción
 
 - `spec_e18`: `cnn_specialists(width=64, epochs=18, val_frac=0.0, seed=0/1/2)`.
