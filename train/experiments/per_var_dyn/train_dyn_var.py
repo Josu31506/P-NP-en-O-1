@@ -1,8 +1,10 @@
 """Experto por variable con features dinámicas y contexto configurable.
 
 Uso: python train_dyn_var.py VAR NLAGS [EPOCHS] [WIDTH]
-Salida: /tmp/opencode/testpred_<var>_l<NLAGS>_s<seed>.npy
+Salida: train/artifacts/preds/testpred_<var>_l<NLAGS>_s<seed>.npy
+(PRED_OUT permite cambiar el directorio de salida)
 """
+import os
 import sys
 from pathlib import Path
 
@@ -11,7 +13,10 @@ import numpy as np
 from train.utils.data import load_data
 from train.models import MODELS
 
-OUT = Path("/tmp/opencode")
+ROOT = Path(__file__).resolve().parents[3]
+OUT = Path(os.environ.get("PRED_OUT", ROOT / "train" / "artifacts" / "preds"))
+OUT.mkdir(parents=True, exist_ok=True)
+
 var = sys.argv[1].upper()
 n_lags = int(sys.argv[2]) if len(sys.argv) > 2 else 6
 epochs = int(sys.argv[3]) if len(sys.argv) > 3 else 16

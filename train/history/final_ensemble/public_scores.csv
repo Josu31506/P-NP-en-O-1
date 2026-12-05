@@ -15,3 +15,9 @@ fecha,run,archivo,public_score,notas
 2026-12-04,final_F7_u_dyn_40,/tmp/opencode/final_F7_u_dyn_40.csv,0.48431,V 0.4 + U dedicada 0.4; +0.00219 sobre F6
 2026-12-04,final_F8_t_dyn_40,/tmp/opencode/final_F8_t_dyn_40.csv,0.48647,V 0.4 + U 0.4 + T dedicada 0.4; +0.00216 sobre F7
 2026-12-04,final_F9_rh_dyn_40,/tmp/opencode/final_F9_rh_dyn_40.csv,0.48855,V/U/T/RH dedicadas 0.4; +0.00208 sobre F8; BEST
+2026-12-05,test_l12_040,/tmp/opencode/test_l12_040.csv,0.48955,base CSV repo + expertos 12h peso 0.4
+2026-12-05,test_l12_050,/tmp/opencode/test_l12_050.csv,0.48972,base CSV repo + expertos 12h peso 0.5
+2026-12-05,test_l12_060,/tmp/opencode/test_l12_060.csv,0.48888,base CSV repo + expertos 12h peso 0.6; satura
+2026-12-05,F10_mix_2525,/home/fabricio/preds_backup/F10_mix_2525.csv,0.49146,base 0.5 + 6h 0.25 + 12h 0.25; cruza 0.49
+2026-12-05,F10_mix_2530,/home/fabricio/preds_backup/F10_mix_2530.csv,0.49171,base 0.45 + 6h 0.25 + 12h 0.30; BEST
+2026-12-05,F10_mix_2535,/home/fabricio/preds_backup/F10_mix_2535.csv,0.49171,base 0.40 + 6h 0.25 + 12h 0.35; empata

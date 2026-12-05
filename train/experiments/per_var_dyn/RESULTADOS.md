@@ -78,3 +78,27 @@ PYTHONPATH=. .venv/bin/python train/experiments/per_var_dyn/build_submission.py
 
 Expertos con `n_lags=12` (contexto de 12 h) para U/V, y luego T/RH, para
 aportar diversidad temporal y reducir varianza de los expertos de 6 h.
+
+## Expertos de 12 h y mezcla de escalas (F10)
+
+Misma receta con `n_lags=12`. La base se reconstruyó desde el CSV versionado
+`submission_final_crossarch_multiseed.csv` (el reboot borró los `.npy` de `/tmp`;
+ahora los artefactos viven en `train/artifacts/preds/`, ignorado por git).
+
+| Configuración | Público |
+|---|---:|
+| 12 h, peso 0.4 | 0.48955 |
+| 12 h, peso 0.5 | 0.48972 |
+| 12 h, peso 0.6 | 0.48888 |
+| 6h 0.25 + 12h 0.25 | 0.49146 |
+| **6h 0.25 + 12h 0.30** | **0.49171** |
+| 6h 0.25 + 12h 0.35 | 0.49171 |
+
+La mezcla de dos escalas temporales supera a cualquiera sola y cruza el 0.49.
+El peso total satura en ~0.55-0.60. Diferencias <0.0003 son ruido del público.
+
+## Artefactos
+
+- `train/artifacts/preds/` (ignorado por git): `testpred_<var>_l6_s*.npy`,
+  `testpred_<var>_l12_s*.npy`, `F3_repo.csv`, submissions finales.
+- Regenerar: `train_dyn_var.py VAR NLAGS` y `build_submission.py SALIDA W6 W12`.

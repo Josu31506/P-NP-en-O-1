@@ -1,60 +1,41 @@
 {
-  "candidate": "final_F9_per_var_dyn",
-  "created_at": "2026-12-04T02:30:00",
+  "candidate": "final_F10_mix_6h12h",
+  "created_at": "2026-12-05T02:25:00",
   "status": "new_public_best",
-  "public_score": 0.48855,
+  "public_score": 0.49171,
   "metric": "score = 1 - mean_v(RMSE_v / C_v) con C fijo (RH 25.360, T 2.0652, U 2.6776, V 2.0876)",
   "previous_best": {
-    "candidate": "final_F4_uv_oficial_mix",
-    "public_score": 0.47950,
-    "kaggle_ref": "59325011"
+    "candidate": "final_F9_per_var_dyn",
+    "public_score": 0.48855,
+    "kaggle_ref": "59328236"
   },
+  "warning": "La base de F10 se reconstruyo desde el CSV versionado submission_final_crossarch_multiseed.csv porque el reboot borro /tmp. Ese CSV es un ensamble previo (~0.4786), no el F3 exacto (0.47892); el offset esperado es ~-0.0003.",
   "composition": {
-    "base_E": {
-      "RH": "clip(mean(spec_e18 x3 ; uv_blend), 0, 100)",
-      "T": "mean(uv_blend ; rt_anomaly x3)",
-      "U": "mean(spec_e18 x3)",
-      "V": "mean(spec_e18 x3 ; uv_blend)"
-    },
-    "uv_blend": "0.5*uv_prev (cnn_uv_v2 x3, 9 ep) + 0.5*uv_oficial (cnn_uv_v2 x3, 12 ep)",
-    "trio": "mean(convlstm x3 ; unet x3 ; vae_per_var x3)",
+    "base": "submission_final_crossarch_multiseed.csv (rejilla reconstruida desde id)",
+    "experts_6h": "cnn_uv_v2 por variable, width96 ep16 n_lags=6, div/vort/adveccion, perdida oficial, seeds 0,1,2",
+    "experts_12h": "misma receta con n_lags=12",
     "final": {
-      "RH": "clip(0.6*(0.5*base_E + 0.5*trio) + 0.4*rh_dyn, 0, 100)",
-      "T": "0.6*base_E + 0.4*t_dyn",
-      "U": "0.6*(0.5*base_E + 0.5*trio) + 0.4*u_dyn",
-      "V": "0.6*(0.5*base_E + 0.5*trio) + 0.4*v_dyn"
+      "RH": "clip(0.45*base + 0.25*exp6h + 0.30*exp12h, 0, 100)",
+      "T": "0.45*base + 0.25*exp6h + 0.30*exp12h",
+      "U": "0.45*base + 0.25*exp6h + 0.30*exp12h",
+      "V": "0.45*base + 0.25*exp6h + 0.30*exp12h"
     }
   },
-  "per_var_experts": {
-    "recipe": "cnn_uv_v2 width96 epochs16 val_frac0 seeds0,1,2, out_vars=(VAR,), official_metric=True, use_div_vort=True, use_advection=True, n_lags=6",
-    "vars": ["RH", "T", "U", "V"],
-    "note": "cada experto predice UNA variable; el resto de canales sale de climatologia y se descarta"
-  },
-  "reproduction": {
-    "spec_e18": "cnn_specialists width64 epochs18 val_frac0 seeds0,1,2",
-    "uv_prev": "cnn_uv_v2 width64 epochs9 val_frac0 v_loss1.25 seeds0,1,2, out_vars RH,T,U,V",
-    "uv_oficial": "cnn_uv_v2 width64 epochs12 val_frac0 v_loss1.25 seeds0,1,2, out_vars RH,T,U,V, official_metric=True",
-    "rt_anomaly": "cnn_rt_anomaly width64 epochs9 val_frac0 seeds0,1,2, out_vars RH,T",
-    "convlstm": "convlstm width64 epochs23 val_frac0 seeds0,1,2",
-    "unet": "unet width32 levels3 epochs25 val_frac0 seeds0,1,2",
-    "vae_per_var": "vae_per_var width32 latent8 epochs20 val_frac0 seeds0,1,2"
-  },
   "ablation_public": {
-    "F3_full_multiseed_trio": 0.47892,
-    "F4_uv_oficial_mix_50": 0.47950,
-    "F6_v_dyn_50": 0.48207,
-    "F6_v_dyn_40": 0.48212,
-    "F6_v_dyn_70": 0.48114,
-    "F7_u_dyn_40": 0.48431,
-    "F8_t_dyn_40": 0.48647,
-    "F9_rh_dyn_40": 0.48855
+    "F9_expertos_6h_0.4": 0.48855,
+    "12h_peso_0.4": 0.48955,
+    "12h_peso_0.5": 0.48972,
+    "12h_peso_0.6": 0.48888,
+    "6h_0.25_mas_12h_0.25": 0.49146,
+    "6h_0.25_mas_12h_0.30": 0.49171,
+    "6h_0.25_mas_12h_0.35": 0.49171
   },
   "learnings": [
-    "Ponderar la perdida 1/C_v en un modelo multivariable empeora el miembro aislado (uv_v2 F3: 0.4163 -> 0.4001) porque sacrifica RH.",
-    "Especializar un modelo por variable con contexto de 6 h + div/vort/adveccion y perdida oficial aporta ~+0.002 publico por variable.",
-    "El peso 0.4 del experto dedicado es el optimo en V (0.4: 0.48212 vs 0.5: 0.48207 vs 0.7: 0.48114); 0.4-0.5 es plano.",
-    "Acumulado: F3 0.47892 -> F9 0.48855 (+0.00963) sin cambiar la base del ensamble."
+    "Los expertos de 12 h son mejores que los de 6 h: 0.48972 vs 0.48855 con el mismo peso.",
+    "La mezcla de dos escalas temporales aporta mas que subir el peso de una sola: +0.002 sobre 12 h solo.",
+    "El total de peso de expertos satura en ~0.55-0.60; 0.25+0.35 y 0.25+0.30 empatan.",
+    "El peso se elige sobre el 30% publico: diferencias <0.0003 son ruido."
   ],
-  "submission": "/tmp/opencode/final_F9_rh_dyn_40.csv",
-  "kaggle_ref": "59328236"
+  "submission": "/home/fabricio/preds_backup/F10_mix_2530.csv",
+  "kaggle_ref": "59371460"
 }

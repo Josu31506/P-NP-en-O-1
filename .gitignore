@@ -27,3 +27,5 @@ pred.npy
 *.npy
 kaggle.json
 diagnostics.md
+# Artefactos de entrenamiento (predicciones .npy, rejillas reconstruidas)
+train/artifacts/
