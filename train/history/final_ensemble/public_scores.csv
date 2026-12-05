@@ -8,3 +8,10 @@ fecha,run,archivo,public_score,notas
 2026-12-04,final_F4_uv_oficial,/tmp/opencode/final_F4_uv_oficial.csv,0.47923,uv_v2 con perdida ponderada por score oficial (3 seeds 12 ep); nuevo mejor +0.00031 sobre F3
 2026-12-04,final_F4_uv_rt_oficial,/tmp/opencode/final_F4_uv_rt_oficial.csv,0.47904,uv + rt oficiales; rt oficial resta -0.00019 vs uv solo
 2026-12-04,final_F4_uv_oficial_mix,/tmp/opencode/final_F4_uv_oficial_mix.csv,0.47950,BEST: mezcla 50/50 uv previo + uv oficial; +0.00058 sobre F3
+2026-12-04,final_F5_spec_oficial_mix,/tmp/opencode/final_F5_spec_oficial_mix.csv,0.47851,spec oficial 50/50 sobre F4 mix; resta -0.00099 -> descartado
+2026-12-04,final_F6_v_dyn_50,/tmp/opencode/final_F6_v_dyn.csv,0.48207,V dedicada (lags6 div/vort/adveccion) peso 0.5
+2026-12-04,final_F6_v_dyn_70,/tmp/opencode/final_F6_v_dyn_70.csv,0.48114,V dedicada peso 0.7; satura
+2026-12-04,final_F6_v_dyn_40,/tmp/opencode/final_F6_v_dyn_40.csv,0.48212,V dedicada peso 0.4; optimo V
+2026-12-04,final_F7_u_dyn_40,/tmp/opencode/final_F7_u_dyn_40.csv,0.48431,V 0.4 + U dedicada 0.4; +0.00219 sobre F6
+2026-12-04,final_F8_t_dyn_40,/tmp/opencode/final_F8_t_dyn_40.csv,0.48647,V 0.4 + U 0.4 + T dedicada 0.4; +0.00216 sobre F7
+2026-12-04,final_F9_rh_dyn_40,/tmp/opencode/final_F9_rh_dyn_40.csv,0.48855,V/U/T/RH dedicadas 0.4; +0.00208 sobre F8; BEST

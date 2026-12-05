@@ -1,0 +1,14 @@
+2026-12-03 20:24:50 INFO  run=2026-12-03/20.24.50 model=cnn_uv_v2 seed=0
+2026-12-03 20:24:50 INFO  config={"batch_size": 32, "device": "auto", "dropout": 0.0, "epochs": 9, "input_noise_std": 0.0, "lr": 0.002, "mixup_alpha": 0.0, "n_lags": 3, "official_metric": false, "out_vars": "RH,T,U,V", "recency_floor": 0.0, "recency_tau": null, "recency_vars": null, "seed": 0, "use_advection": false, "use_div_vort": false, "v_loss_weight": 1.25, "val_frac": 0.0, "weight_decay": 0.0001, "width": 64}
+2026-12-03 20:24:50 INFO  folds=['F3'] git=b33475f
+2026-12-03 20:24:50 INFO  F3 train=2239 val=696 train=2024021800..2024053023 val=2024060100..2024063023
+2026-12-03 20:25:03 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=01/09 loss=0.8664 elapsed=11.0s
+2026-12-03 20:25:14 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=02/09 loss=0.6527 elapsed=11.1s
+2026-12-03 20:25:24 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=03/09 loss=0.5926 elapsed=10.1s
+2026-12-03 20:25:34 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=04/09 loss=0.5489 elapsed=10.0s
+2026-12-03 20:25:44 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=05/09 loss=0.5178 elapsed=10.1s
+2026-12-03 20:25:55 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=06/09 loss=0.4962 elapsed=11.0s
+2026-12-03 20:26:05 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=07/09 loss=0.4765 elapsed=9.9s
+2026-12-03 20:26:15 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=08/09 loss=0.4625 elapsed=9.7s
+2026-12-03 20:26:24 INFO  train model=cnn_uv_v2 variable=all stage=fit iteration=09/09 loss=0.4556 elapsed=9.6s
+2026-12-03 20:26:27 INFO  F3 done score=0.3554 score_3h=0.3543 official_3h=0.4163 ratio={'RH': 0.426, 'T': 0.491, 'U': 0.799, 'V': 0.863} alpha*=1 fit=93.9s

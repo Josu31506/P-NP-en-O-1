@@ -103,3 +103,19 @@ la métrica real.
 python -m train.experiments.official_metric.recompute_f3
 python -m unittest train.utils.test_metrics -v
 ```
+
+## Corrección importante: ponderar la pérdida multi-variable no ayuda
+
+Medición aislada del miembro `uv_v2` en F3 (misma config, seed 0, 9 épocas):
+
+| Pérdida | Score oficial | RH ratio | T ratio | U ratio | V ratio |
+|---|---:|---:|---:|---:|---:|
+| MSE uniforme | **0.4163** | 0.419 | 0.486 | 0.663 | 0.767 |
+| MSE × `1/C_v` | 0.4001 | 0.495 | 0.485 | 0.659 | 0.760 |
+
+La pérdida ponderada mejora U/V pero **destruye RH** (10.62 → 12.55 RMSE):
+al repartir el gradiente por constante, RH queda relegada. El ensamble subió
++0.0003 solo porque `uv` pesa ~1/4 y se promedió 50/50 con el modelo previo.
+
+**Conclusión**: `official_metric=True` sirve para modelos de UNA variable
+(donde el peso se cancela), no para modelos multivariable.

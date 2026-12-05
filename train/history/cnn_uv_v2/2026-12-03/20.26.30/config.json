@@ -1,0 +1,35 @@
+{
+  "model": "cnn_uv_v2",
+  "class": "train.models.cnn_uv_v2.CNNUVV2",
+  "config": {
+    "width": 64,
+    "epochs": 9,
+    "batch_size": 32,
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "val_frac": 0.0,
+    "seed": 0,
+    "device": "auto",
+    "v_loss_weight": 1.25,
+    "use_div_vort": false,
+    "use_advection": false,
+    "n_lags": 3,
+    "out_vars": "RH,T,U,V",
+    "recency_tau": null,
+    "recency_floor": 0.0,
+    "recency_vars": null,
+    "input_noise_std": 0.0,
+    "dropout": 0.0,
+    "mixup_alpha": 0.0,
+    "official_metric": true
+  },
+  "seed": 0,
+  "folds": [
+    "F3"
+  ],
+  "note": "uv_v2 metrica oficial epochs9",
+  "save_models": false,
+  "git_commit": "b33475f",
+  "evaluation_fit": "inner_holdout_select_updates_then_refit_full_outer_train",
+  "started_at": "2026-12-03T20:26:30"
+}

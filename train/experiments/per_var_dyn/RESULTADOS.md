@@ -1,0 +1,80 @@
+# Expertos dedicados por variable (F6–F9)
+
+## Hipótesis
+
+La métrica oficial es separable por variable:
+
+```
+score = 1 - mean_v(RMSE_v / C_v)
+C = {RH: 25.360, T: 2.0652, U: 2.6776, V: 2.0876}
+```
+
+Cada variable aporta 1/4 del score, así que la forma correcta de "optimizar la
+métrica" no es reponderar una pérdida multivariable (eso relega RH), sino
+**entrenar un experto por variable** y mezclarlo con el ensamble existente.
+
+## Receta del experto
+
+`cnn_uv_v2` con:
+
+- `out_vars=(VAR,)` — una sola variable
+- `n_lags=6` (6 h de contexto; el ensamble base usa 3)
+- `use_div_vort=True`, `use_advection=True`
+- `width=96`, `epochs=16`, `val_frac=0`, `official_metric=True`
+- seeds 0, 1, 2 (media de las tres)
+
+El resto de canales de salida es climatología y se descarta; solo se usa el
+canal de la variable.
+
+## Resultados (score público, métrica oficial)
+
+| Envío | Cambio | Público | Δ vs F3 |
+|---|---|---:|---:|
+| F3 | ensamble base (spec/uv/rt ×3 + trío ×3) | 0.47892 | — |
+| F4 mix | + `uv` con pérdida 1/C mezclado 50/50 | 0.47950 | +0.00058 |
+| F6 | + V dedicada 0.5 | 0.48207 | +0.00315 |
+| F6b | + V dedicada 0.7 | 0.48114 | +0.00222 |
+| F6c | + V dedicada 0.4 | 0.48212 | +0.00320 |
+| F7 | + U dedicada 0.4 | 0.48431 | +0.00539 |
+| F8 | + T dedicada 0.4 | 0.48647 | +0.00755 |
+| **F9** | **+ RH dedicada 0.4** | **0.48855** | **+0.00963** |
+
+Peso 0.4 = `final = 0.6 * base + 0.4 * experto`. En V el óptimo medido es
+0.4 (0.48212) y 0.5 da 0.48207; 0.7 satura (0.48114). La curva es plana
+entre 0.4 y 0.5.
+
+## Por qué la pérdida 1/C multivariable no funciona
+
+Medición aislada de `uv_v2` en F3 (seed 0, 9 épocas):
+
+| Pérdida | Score oficial | RH ratio | U ratio | V ratio |
+|---|---:|---:|---:|---:|
+| uniforme | **0.4163** | 0.419 | 0.663 | 0.767 |
+| × `1/C_v` | 0.4001 | 0.495 | 0.659 | 0.760 |
+
+Mejora U/V pero destruye RH: el gradiente pondera más T y V y el modelo deja
+de ajustar RH. Especializar evita el conflicto.
+
+## Reproducción
+
+```bash
+# experto por variable (VAR en RH, T, U, V)
+# script: train/experiments/per_var_dyn/train_dyn_var.py
+PYTHONPATH=. .venv/bin/python train/experiments/per_var_dyn/train_dyn_var.py V 6 16 96
+
+# ensamble: build_submission.py (usa los .npy de testpred_*)
+PYTHONPATH=. .venv/bin/python train/experiments/per_var_dyn/build_submission.py
+```
+
+## Riesgos
+
+- Los pesos 0.4 se eligieron sobre el 30 % público; el privado es el 70 %.
+  La diferencia 0.4 vs 0.5 es 0.00005, dentro del ruido, así que el riesgo de
+  sobreajuste del peso es bajo.
+- El ensamble base no cambió: todas las ganancias vienen de añadir diversidad
+  por variable, no de reemplazar la base.
+
+## Siguiente paso
+
+Expertos con `n_lags=12` (contexto de 12 h) para U/V, y luego T/RH, para
+aportar diversidad temporal y reducir varianza de los expertos de 6 h.

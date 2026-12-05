@@ -1,0 +1,35 @@
+"""Experto por variable con features dinámicas y contexto configurable.
+
+Uso: python train_dyn_var.py VAR NLAGS [EPOCHS] [WIDTH]
+Salida: /tmp/opencode/testpred_<var>_l<NLAGS>_s<seed>.npy
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from train.utils.data import load_data
+from train.models import MODELS
+
+OUT = Path("/tmp/opencode")
+var = sys.argv[1].upper()
+n_lags = int(sys.argv[2]) if len(sys.argv) > 2 else 6
+epochs = int(sys.argv[3]) if len(sys.argv) > 3 else 16
+width = int(sys.argv[4]) if len(sys.argv) > 4 else 96
+idx = {"RH": 0, "T": 1, "U": 2, "V": 3}[var]
+
+train, test = load_data()
+print(f"{var} lags={n_lags} w={width} ep={epochs} train={train.X.shape}", flush=True)
+
+for seed in (0, 1, 2):
+    m = MODELS["cnn_uv_v2"](
+        width=width, epochs=epochs, batch_size=32, lr=2e-3, weight_decay=1e-4,
+        val_frac=0.0, seed=seed, v_loss_weight=1.0,
+        use_div_vort=True, use_advection=True, n_lags=n_lags,
+        out_vars=(var,), official_metric=True,
+    )
+    m.fit(train)
+    p = m.predict(test)
+    np.save(OUT / f"testpred_{var.lower()}_l{n_lags}_s{seed}.npy", p.astype(np.float32))
+    print(f"{var} l{n_lags} seed {seed} OK mean={p[..., idx].mean():.3f}", flush=True)
+print("DONE")
