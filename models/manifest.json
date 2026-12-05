@@ -1,0 +1,527 @@
+{
+  "name": "P-NP-en-O-1 · downscaling Cordillera Blanca",
+  "version": "1.0.0",
+  "created_at": "2026-12-05",
+  "task": "GFS 17x13x4 -> WRF 70x35x4 (RH, T, U, V)",
+  "submission_public_score": 0.49246,
+  "kaggle_ref": "59374006",
+  "metric": "1 - mean_v(RMSE_v / C_v) with C = RH 25.360, T 2.0652, U 2.6776, V 2.0876",
+  "pipeline": {
+    "base": {
+      "components": {
+        "spec": {
+          "model": "cnn_specialists",
+          "width": 64,
+          "epochs": 18,
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "uv": {
+          "model": "cnn_uv_v2",
+          "width": 64,
+          "epochs": 9,
+          "v_loss_weight": 1.25,
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "rt": {
+          "model": "cnn_rt_anomaly",
+          "width": 64,
+          "epochs": 9,
+          "out_vars": [
+            "RH",
+            "T"
+          ],
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "convlstm": {
+          "model": "convlstm",
+          "width": 64,
+          "epochs": 23,
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "unet": {
+          "model": "unet",
+          "width": 32,
+          "levels": 3,
+          "epochs": 25,
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "vae": {
+          "model": "vae_per_var",
+          "width": 32,
+          "latent": 8,
+          "epochs": 20,
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "recipe": {
+        "E_RH": "clip(mean(spec, uv), 0, 100)",
+        "E_T": "mean(uv, rt)",
+        "E_U": "mean(spec)",
+        "E_V": "mean(spec, uv)",
+        "trio": "mean(convlstm, unet, vae)",
+        "base_RH_U_V": "0.5*E + 0.5*trio",
+        "base_T": "E_T"
+      }
+    },
+    "experts": {
+      "model": "cnn_uv_v2 per variable (out_vars=(VAR,))",
+      "features": {
+        "use_div_vort": true,
+        "use_advection": true,
+        "official_metric": true,
+        "val_frac": 0.0
+      },
+      "scales": {
+        "6h": {
+          "n_lags": 6,
+          "width": 96,
+          "epochs": 16,
+          "vars": [
+            "RH",
+            "T",
+            "U",
+            "V"
+          ],
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "12h": {
+          "RH": {
+            "n_lags": 12,
+            "width": 96,
+            "epochs": 16
+          },
+          "U": {
+            "n_lags": 12,
+            "width": 96,
+            "epochs": 16
+          },
+          "T": {
+            "n_lags": 12,
+            "width": 128,
+            "epochs": 20
+          },
+          "V": {
+            "n_lags": 12,
+            "width": 128,
+            "epochs": 20
+          },
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        },
+        "24h": {
+          "n_lags": 24,
+          "width": 96,
+          "epochs": 16,
+          "vars": [
+            "U",
+            "V"
+          ],
+          "seeds": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "mix_f12": {
+        "RH": "0.45*base + 0.25*exp6h + 0.30*exp12h (clip 0..100)",
+        "T": "0.45*base + 0.25*exp6h + 0.30*exp12h",
+        "U": "0.45*base + 0.20*exp6h + 0.25*exp12h + 0.10*exp24h",
+        "V": "0.45*base + 0.20*exp6h + 0.25*exp12h + 0.10*exp24h"
+      }
+    }
+  },
+  "inputs": {
+    "dynamic": "GFS 17x13x4 (RH, T, U, V), official hours 00,03,06,09,12,15,18,21 UTC",
+    "static": "DEM and lat/lon grid (train/utils/data.py load_static)",
+    "time_features": "sin/cos hour of day"
+  },
+  "validation": {
+    "method": "reconstruir la submission solo desde pesos y comparar con el CSV enviado",
+    "vs_f12_original": {
+      "RH": {
+        "rmse_diff": 0.336,
+        "corr": 0.99987
+      },
+      "T": {
+        "rmse_diff": 0.0,
+        "corr": 1.0
+      },
+      "U": {
+        "rmse_diff": 0.107,
+        "corr": 0.99925
+      },
+      "V": {
+        "rmse_diff": 0.074,
+        "corr": 0.99951
+      }
+    }
+  },
+  "reproduce": {
+    "build_submission": "python train/experiments/final_ensemble/build_from_models.py salida.csv --recipe f12",
+    "retrain_base": "python train/experiments/final_ensemble/train_base_multiseed.py",
+    "retrain_experts": "MODEL_OUT=models/experts python train/experiments/per_var_dyn/train_dyn_var.py VAR LAGS EPOCHS WIDTH",
+    "export_onnx": "python train/experiments/per_var_dyn/export_onnx.py 'l12_*'"
+  },
+  "files": {
+    "base": {
+      "models/base/convlstm/seed0.pt": {
+        "bytes": 2486112
+      },
+      "models/base/convlstm/seed1.pt": {
+        "bytes": 2486112
+      },
+      "models/base/convlstm/seed2.pt": {
+        "bytes": 2486112
+      },
+      "models/base/rt/seed0.pt": {
+        "bytes": 2884566
+      },
+      "models/base/rt/seed1.pt": {
+        "bytes": 2884566
+      },
+      "models/base/rt/seed2.pt": {
+        "bytes": 2884566
+      },
+      "models/base/spec/seed0.pt": {
+        "bytes": 2623573
+      },
+      "models/base/spec/seed1.pt": {
+        "bytes": 2623573
+      },
+      "models/base/spec/seed2.pt": {
+        "bytes": 2623573
+      },
+      "models/base/unet/seed0.pt": {
+        "bytes": 9297212
+      },
+      "models/base/unet/seed1.pt": {
+        "bytes": 9297212
+      },
+      "models/base/unet/seed2.pt": {
+        "bytes": 9297212
+      },
+      "models/base/uv/seed0.pt": {
+        "bytes": 3597398
+      },
+      "models/base/uv/seed1.pt": {
+        "bytes": 3597398
+      },
+      "models/base/uv/seed2.pt": {
+        "bytes": 3597398
+      },
+      "models/base/vae/seed0.pt": {
+        "bytes": 2313519
+      },
+      "models/base/vae/seed1.pt": {
+        "bytes": 2313519
+      },
+      "models/base/vae/seed2.pt": {
+        "bytes": 2313519
+      }
+    },
+    "experts": {
+      "models/experts/rh/l12_w96_e16/seed0.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/rh/l12_w96_e16/seed0.pt": {
+        "bytes": 3645654
+      },
+      "models/experts/rh/l12_w96_e16/seed0.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/rh/l12_w96_e16/seed1.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/rh/l12_w96_e16/seed1.pt": {
+        "bytes": 3645654
+      },
+      "models/experts/rh/l12_w96_e16/seed1.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/rh/l12_w96_e16/seed2.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/rh/l12_w96_e16/seed2.pt": {
+        "bytes": 3645654
+      },
+      "models/experts/rh/l12_w96_e16/seed2.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/rh/l6_w96_e16/seed0.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/rh/l6_w96_e16/seed0.pt": {
+        "bytes": 3333590
+      },
+      "models/experts/rh/l6_w96_e16/seed0.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/rh/l6_w96_e16/seed1.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/rh/l6_w96_e16/seed1.pt": {
+        "bytes": 3333590
+      },
+      "models/experts/rh/l6_w96_e16/seed1.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/rh/l6_w96_e16/seed2.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/rh/l6_w96_e16/seed2.pt": {
+        "bytes": 3333590
+      },
+      "models/experts/rh/l6_w96_e16/seed2.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/t/l12_w128_e20/seed0.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/t/l12_w128_e20/seed0.pt": {
+        "bytes": 4652566
+      },
+      "models/experts/t/l12_w128_e20/seed0.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/t/l12_w128_e20/seed1.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/t/l12_w128_e20/seed1.pt": {
+        "bytes": 4652566
+      },
+      "models/experts/t/l12_w128_e20/seed1.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/t/l12_w128_e20/seed2.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/t/l12_w128_e20/seed2.pt": {
+        "bytes": 4652566
+      },
+      "models/experts/t/l12_w128_e20/seed2.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/t/l6_w96_e16/seed0.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/t/l6_w96_e16/seed0.pt": {
+        "bytes": 3345686
+      },
+      "models/experts/t/l6_w96_e16/seed0.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/t/l6_w96_e16/seed1.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/t/l6_w96_e16/seed1.pt": {
+        "bytes": 3345686
+      },
+      "models/experts/t/l6_w96_e16/seed1.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/t/l6_w96_e16/seed2.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/t/l6_w96_e16/seed2.pt": {
+        "bytes": 3345686
+      },
+      "models/experts/t/l6_w96_e16/seed2.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/u/l12_w96_e16/seed0.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/u/l12_w96_e16/seed0.pt": {
+        "bytes": 3659734
+      },
+      "models/experts/u/l12_w96_e16/seed0.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/u/l12_w96_e16/seed1.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/u/l12_w96_e16/seed1.pt": {
+        "bytes": 3659734
+      },
+      "models/experts/u/l12_w96_e16/seed1.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/u/l12_w96_e16/seed2.onnx": {
+        "bytes": 1770579
+      },
+      "models/experts/u/l12_w96_e16/seed2.pt": {
+        "bytes": 3659734
+      },
+      "models/experts/u/l12_w96_e16/seed2.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/u/l24_w96_e16/seed0.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/u/l24_w96_e16/seed0.pt": {
+        "bytes": 4283862
+      },
+      "models/experts/u/l24_w96_e16/seed0.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/u/l24_w96_e16/seed1.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/u/l24_w96_e16/seed1.pt": {
+        "bytes": 4283862
+      },
+      "models/experts/u/l24_w96_e16/seed1.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/u/l24_w96_e16/seed2.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/u/l24_w96_e16/seed2.pt": {
+        "bytes": 4283862
+      },
+      "models/experts/u/l24_w96_e16/seed2.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/u/l6_w96_e16/seed0.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/u/l6_w96_e16/seed0.pt": {
+        "bytes": 3347670
+      },
+      "models/experts/u/l6_w96_e16/seed0.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/u/l6_w96_e16/seed1.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/u/l6_w96_e16/seed1.pt": {
+        "bytes": 3347670
+      },
+      "models/experts/u/l6_w96_e16/seed1.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/u/l6_w96_e16/seed2.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/u/l6_w96_e16/seed2.pt": {
+        "bytes": 3347670
+      },
+      "models/experts/u/l6_w96_e16/seed2.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/v/l12_w128_e20/seed0.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/v/l12_w128_e20/seed0.pt": {
+        "bytes": 4657430
+      },
+      "models/experts/v/l12_w128_e20/seed0.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/v/l12_w128_e20/seed1.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/v/l12_w128_e20/seed1.pt": {
+        "bytes": 4657430
+      },
+      "models/experts/v/l12_w128_e20/seed1.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/v/l12_w128_e20/seed2.onnx": {
+        "bytes": 2765446
+      },
+      "models/experts/v/l12_w128_e20/seed2.pt": {
+        "bytes": 4657430
+      },
+      "models/experts/v/l12_w128_e20/seed2.stats.npz": {
+        "bytes": 1263794
+      },
+      "models/experts/v/l24_w96_e16/seed0.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/v/l24_w96_e16/seed0.pt": {
+        "bytes": 4286806
+      },
+      "models/experts/v/l24_w96_e16/seed0.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/v/l24_w96_e16/seed1.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/v/l24_w96_e16/seed1.pt": {
+        "bytes": 4286806
+      },
+      "models/experts/v/l24_w96_e16/seed1.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/v/l24_w96_e16/seed2.onnx": {
+        "bytes": 2392660
+      },
+      "models/experts/v/l24_w96_e16/seed2.pt": {
+        "bytes": 4286806
+      },
+      "models/experts/v/l24_w96_e16/seed2.stats.npz": {
+        "bytes": 1265234
+      },
+      "models/experts/v/l6_w96_e16/seed0.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/v/l6_w96_e16/seed0.pt": {
+        "bytes": 3350550
+      },
+      "models/experts/v/l6_w96_e16/seed0.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/v/l6_w96_e16/seed1.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/v/l6_w96_e16/seed1.pt": {
+        "bytes": 3350550
+      },
+      "models/experts/v/l6_w96_e16/seed1.stats.npz": {
+        "bytes": 1263074
+      },
+      "models/experts/v/l6_w96_e16/seed2.onnx": {
+        "bytes": 1459535
+      },
+      "models/experts/v/l6_w96_e16/seed2.pt": {
+        "bytes": 3350550
+      },
+      "models/experts/v/l6_w96_e16/seed2.stats.npz": {
+        "bytes": 1263074
+      }
+    }
+  }
+}

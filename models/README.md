@@ -1,8 +1,56 @@
 # models/
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+Pesos del pipeline completo que generó la submission **0.49246** (Kaggle ref
+`59374006`). Todo está versionado aquí (ningún archivo supera los 100 MB).
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
+## Contenido
 
-Link a los pesos (solo si no están en esta carpeta): [pegar link]
+| Ruta | Qué es |
+|---|---|
+| `base/<componente>/seed{0,1,2}.pt` | base del ensamble F3: 6 arquitecturas × 3 seeds |
+| `experts/<var>/l{6,12,24}_w*_e*/seed{0,1,2}.pt` | 30 expertos por variable (6/12/24 h × 3 seeds) |
+| `experts/.../seed*.onnx` | red exportada a ONNX (autocontenida) |
+| `experts/.../seed*.stats.npz` | normalización y climatología para el ONNX |
+| `manifest.json` | receta exacta: composición, mezcla, validación y cómo reproducir |
+
+Cada `.pt` guarda pesos, config y estadísticas de normalización/climatología.
+Se carga con `MODELS[clase].load(ruta)`.
+
+## Reconstruir la submission desde los pesos
+
+```bash
+python train/experiments/final_ensemble/build_from_models.py salida.csv --recipe f12
+```
+
+No necesita ningún CSV intermedio. Validación: comparado con el CSV original del
+F12, la diferencia es RMSE ≤ 0.34 (RH) y correlación ≥ 0.999.
+
+## Reproducir el entrenamiento
+
+```bash
+# base (18 redes)
+python train/experiments/final_ensemble/train_base_multiseed.py
+
+# expertos (ejemplo: T a 12 h)
+MODEL_OUT=models/experts python train/experiments/per_var_dyn/train_dyn_var.py T 12 20 128
+
+# ONNX
+python train/experiments/per_var_dyn/export_onnx.py 'l12_*'
+```
+
+## Uso en una aplicación
+
+- **Python/PyTorch**: cargar los `.pt` (necesita este repo).
+- **Web/JS u otro lenguaje**: usar los `.onnx` con `onnxruntime-web`/`onnxruntime`.
+  El ONNX recibe `x_norm` (features normalizadas) + `time_feat` y devuelve la
+  anomalía; la normalización y la suma de climatología están en el `.npz`.
+- El preprocesamiento (lags, divergencia, vorticidad, advección) vive en
+  `train/models/cnn_uv_v2.py` y debe replicarse en la app o ejecutarse en un
+  backend Python.
+- `train/experiments/per_var_dyn/inference.py` muestra la carga y predicción.
+
+## Nota sobre fidelidad
+
+Los pesos se regeneraron con las mismas recetas y seeds. PyTorch en CPU no es
+100 % determinista, así que no son los bits originales, pero la reconstrucción
+reproduce el F12 con correlación ≥ 0.999 en las cuatro variables.

@@ -65,3 +65,31 @@ modifica.
 
 Scripts de construcción: `/tmp/opencode/build_trio_multiseed.py`. Predicciones de
 test crudas en `/tmp/opencode/testpred_*.npy` (no versionadas).
+
+## Pesos del pipeline completo (2026-12-05)
+
+Se reentrenó la base con sus **3 seeds** y se guardaron los pesos de las **48
+redes** del F12 (`models/base/` + `models/experts/`), que antes solo existían
+como predicciones en `/tmp`.
+
+- Base: 6 arquitecturas × 3 seeds (receta F3 de arriba).
+- Expertos: 6 h (RH,T,U,V), 12 h (RH,U w96; T,V w128), 24 h (U,V) × 3 seeds.
+- ONNX autocontenido + estadísticas `.npz` para servir desde JS/otros lenguajes.
+
+**Validación de fidelidad**: se reconstruyó la submission solo desde los pesos
+(`build_from_models.py --recipe f12`) y se comparó con el CSV original del F12:
+
+| Var | RMSE diferencia | Correlación |
+|---|---:|---:|
+| RH | 0.336 | 0.99987 |
+| T | 0.000 | 1.00000 |
+| U | 0.107 | 0.99925 |
+| V | 0.074 | 0.99951 |
+
+La base sola reproduce el CSV base del repo con RMSE ≤ 0.13 y medias idénticas
+(T/U/V exactas a 3 decimales). El pipeline es portable y fiel; la diferencia
+restante viene del no-determinismo de CPU al reentrenar.
+
+Detalle técnico: `np.mean(..., axis=0)` en float32 sobre ejes de ~2M elementos
+acumula error visible en NumPy 2.5 (T mostraba 284.2 en vez de 282.0). Los
+scripts de mezcla convierten a float64 antes de promediar.

@@ -115,3 +115,16 @@ agotado; la brecha con el leaderboard (mediana 0.5031, líder 0.5340) es de
 capacidad de modelo, no de mezcla.
 
 Siguiente apuesta: expertos T y V con width 128 y 20 épocas (vs 96/16) y 3 seeds.
+
+## Pesos guardados de las 30 redes expertas
+
+`models/experts/<var>/l{6,12,24}_w*_e*/seed{0,1,2}.pt` (+ `.onnx` y `.stats.npz`):
+
+- 6 h: RH, T, U, V — w96, 16 ép.
+- 12 h: RH y U w96/16; T y V w128/20 (las del F12).
+- 24 h: U y V — w96, 16 ép.
+
+Regenerar: `MODEL_OUT=models/experts python train_dyn_var.py VAR LAGS EPOCHS WIDTH`.
+Las predicciones nuevas de 6 h/24 h se escribieron en `train/artifacts/preds/v2/`
+para no sobrescribir las del F12; el respaldo completo está en
+`train/artifacts/preds/legacy_f12/`.
