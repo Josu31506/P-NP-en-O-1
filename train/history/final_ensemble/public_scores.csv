@@ -21,3 +21,4 @@ fecha,run,archivo,public_score,notas
 2026-12-05,F10_mix_2525,/home/fabricio/preds_backup/F10_mix_2525.csv,0.49146,base 0.5 + 6h 0.25 + 12h 0.25; cruza 0.49
 2026-12-05,F10_mix_2530,/home/fabricio/preds_backup/F10_mix_2530.csv,0.49171,base 0.45 + 6h 0.25 + 12h 0.30; BEST
 2026-12-05,F10_mix_2535,/home/fabricio/preds_backup/F10_mix_2535.csv,0.49171,base 0.40 + 6h 0.25 + 12h 0.35; empata
+2026-12-05,F11_tres_escalas,train/artifacts/preds/F11_tres_escalas.csv,0.49207,U/V con 6h+12h+24h; +0.00036 sobre F10

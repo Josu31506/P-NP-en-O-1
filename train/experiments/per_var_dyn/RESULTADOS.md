@@ -102,3 +102,16 @@ El peso total satura en ~0.55-0.60. Diferencias <0.0003 son ruido del público.
 - `train/artifacts/preds/` (ignorado por git): `testpred_<var>_l6_s*.npy`,
   `testpred_<var>_l12_s*.npy`, `F3_repo.csv`, submissions finales.
 - Regenerar: `train_dyn_var.py VAR NLAGS` y `build_submission.py SALIDA W6 W12`.
+
+## Tercera escala (24 h) y capacidad (F11)
+
+| Configuración | Público |
+|---|---:|
+| F10 (6h 0.25 + 12h 0.30) | 0.49171 |
+| F11: U/V con 6h 0.20 + 12h 0.25 + 24h 0.10 | 0.49207 |
+
+La tercera escala aporta +0.00036: real pero pequeño. El blending de pesos está
+agotado; la brecha con el leaderboard (mediana 0.5031, líder 0.5340) es de
+capacidad de modelo, no de mezcla.
+
+Siguiente apuesta: expertos T y V con width 128 y 20 épocas (vs 96/16) y 3 seeds.
