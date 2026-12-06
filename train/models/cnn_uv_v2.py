@@ -36,13 +36,45 @@ from train.utils.metrics import OFFICIAL_CLIM_RMSE, rmse
 log = logging.getLogger(__name__)
 
 HOURS_3H = (0, 3, 6, 9, 12, 15, 18, 21)
+N_TERRAIN = 7
+
+
+def terrain_features(dem: np.ndarray, static) -> np.ndarray:
+    """(N_TERRAIN, 70, 35) features de relieve derivadas del DEM de alta resolución.
+
+    Pendiente, orientación (sin/cos), laplaciano y TPI a dos escalas. Cada canal
+    se estandariza para estabilizar el entrenamiento.
+    """
+    from scipy.ndimage import gaussian_filter
+
+    z = np.asarray(dem, dtype=np.float64)
+    lat = np.asarray(static.wrf_lats, dtype=np.float64)
+    lon = np.asarray(static.wrf_lons, dtype=np.float64)
+    dy = 111.2e3 * abs(float(np.mean(np.diff(lat))))
+    dx = 111.2e3 * abs(float(np.mean(np.diff(lon)))) * np.cos(np.deg2rad(lat.mean()))
+    dz_dy, dz_dx = np.gradient(z, dy, dx)
+    slope = np.hypot(dz_dx, dz_dy)
+    floor = 1e-3
+    aspect_sin = dz_dy / (slope + floor)
+    aspect_cos = -dz_dx / (slope + floor)
+    lap = np.gradient(dz_dx, dx, axis=1) + np.gradient(dz_dy, dy, axis=0)
+    tpi_small = z - gaussian_filter(z, 1.5, mode="nearest")
+    tpi_large = z - gaussian_filter(z, 4.0, mode="nearest")
+    feats = np.stack(
+        [z, slope, aspect_sin, aspect_cos, lap, tpi_small, tpi_large], axis=0
+    ).astype(np.float32)
+    for c in range(feats.shape[0]):
+        x = feats[c]
+        feats[c] = (x - x.mean()) / (x.std() + 1e-6)
+    return feats
 
 
 class UVNet(nn.Module):
     """Encoder GFS -> WRF con decodificador condicionado por DEM y coordenadas."""
 
-    def __init__(self, in_ch: int, width: int = 64, n_out: int = 4):
+    def __init__(self, in_ch: int, width: int = 64, n_out: int = 4, n_terrain: int = 0):
         super().__init__()
+        self.n_terrain = int(n_terrain)
         self.enc = nn.Sequential(
             nn.Conv2d(in_ch + 2, width, 3, padding=1), nn.GELU(),
             nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
@@ -50,8 +82,10 @@ class UVNet(nn.Module):
         self.static = nn.Parameter(torch.zeros(1, 8, 70, 35))
         self.register_buffer("grid", torch.zeros(1, 70, 35, 2))
         self.register_buffer("dem", torch.zeros(1, 1, 70, 35))
+        if self.n_terrain > 0:
+            self.register_buffer("terrain", torch.zeros(1, self.n_terrain, 70, 35))
         self.dec = nn.Sequential(
-            nn.Conv2d(width + 9, width, 3, padding=1), nn.GELU(),
+            nn.Conv2d(width + 9 + self.n_terrain, width, 3, padding=1), nn.GELU(),
             nn.Conv2d(width, width, 3, padding=1), nn.GELU(),
             nn.Conv2d(width, n_out, 1),
         )
@@ -61,10 +95,10 @@ class UVNet(nn.Module):
         hh = tf[..., None, None].expand(b, tf.shape[1], 17, 13)
         f = self.enc(torch.cat([x, hh], 1))
         f = F.grid_sample(f, self.grid.expand(b, -1, -1, -1), align_corners=True)
-        f = torch.cat(
-            [f, self.dem.expand(b, -1, -1, -1), self.static.expand(b, -1, -1, -1)], 1
-        )
-        return self.dec(f).permute(0, 2, 3, 1)
+        parts = [f, self.dem.expand(b, -1, -1, -1), self.static.expand(b, -1, -1, -1)]
+        if self.n_terrain > 0:
+            parts.append(self.terrain.expand(b, -1, -1, -1))
+        return self.dec(torch.cat(parts, 1)).permute(0, 2, 3, 1)
 
 
 def _divergence_vorticity(u: np.ndarray, v: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -153,6 +187,7 @@ class CNNUVV2(CNN):
         dropout: float = 0.0,
         mixup_alpha: float = 0.0,
         official_metric: bool = False,
+        use_terrain: bool = False,
     ):
         super().__init__(
             width=width, epochs=epochs, batch_size=batch_size, lr=lr,
@@ -178,6 +213,7 @@ class CNNUVV2(CNN):
         self.v_loss_weight = float(v_loss_weight)
         self.use_div_vort = bool(use_div_vort)
         self.use_advection = bool(use_advection)
+        self.use_terrain = bool(use_terrain)
         self.n_lags = int(n_lags)
         if self.n_lags < 1:
             raise ValueError("n_lags debe ser >= 1")
@@ -188,6 +224,7 @@ class CNNUVV2(CNN):
             "n_lags": self.n_lags,
             "out_vars": self.out_vars,
             "official_metric": self.official_metric,
+            "use_terrain": self.use_terrain,
         })
 
     # ------------------------------------------------------------------ red
@@ -208,7 +245,20 @@ class CNNUVV2(CNN):
         )
 
     def _make_net(self) -> UVNet:
-        return UVNet(in_ch=self._in_channels(), width=self.width, n_out=len(self.out_idx))
+        return UVNet(
+            in_ch=self._in_channels(), width=self.width, n_out=len(self.out_idx),
+            n_terrain=N_TERRAIN if self.use_terrain else 0,
+        )
+
+    def _set_static(self, split: Split, dev: str) -> None:
+        super()._set_static(split, dev)
+        if self.use_terrain:
+            import torch as _torch
+
+            t = terrain_features(split.static.dem, split.static)
+            self.net_.terrain.copy_(
+                _torch.tensor(t[None], dtype=_torch.float32, device=dev)
+            )
 
     # -------------------------------------------------------------- pérdida
     def _loss(self, pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:

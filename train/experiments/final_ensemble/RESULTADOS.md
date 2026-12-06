@@ -93,3 +93,21 @@ restante viene del no-determinismo de CPU al reentrenar.
 Detalle técnico: `np.mean(..., axis=0)` en float32 sobre ejes de ~2M elementos
 acumula error visible en NumPy 2.5 (T mostraba 284.2 en vez de 282.0). Los
 scripts de mezcla convierten a float64 antes de promediar.
+
+## Mejoras medidas tras el F12 (2026-12-06)
+
+- **F15 — base ponderada por variable** (`base_weights_holdout.json`): pesos
+  convexos ajustados en un holdout cronológico 80/20 con validación por bloques.
+  Público **0.49318** (+0.00072 sobre F12). Es el mejor envío.
+- **F16 — base v3** (añade `convlstm3o`, ConvLSTM con pérdida oficial): público
+  **0.49307**, sin mejora dentro del ruido.
+- **ConvLSTM de contexto largo**: 6 h y 12 h empeoran; el de 3 h es el mejor.
+- **Sesgo por celda/hora y escalado de anomalías**: se ven bien en junio pero no
+  extrapolan a julio (validado por semanas); descartados.
+- **Features de terreno** (pendiente, orientación, laplaciano, TPI) en el
+  experto de V: mejora V de 1.6245 a 1.6188 (−0.35 %), concentrada en celdas de
+  pendiente media/alta (−0.007 a −0.009). Efecto real pero demasiado pequeño
+  para justificar reentrenar los 9 expertos de viento.
+
+Conclusión: el pipeline está en un techo de ~0.493–0.494. Para 0.5 hace falta
+una base sustancialmente mejor, no más ajustes de mezcla o features locales.

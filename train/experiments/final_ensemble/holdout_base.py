@@ -43,6 +43,15 @@ RECIPE: dict[str, tuple[str, dict]] = {
                                    n_lags=6, official_metric=False)),
     "convlstm3o": ("convlstm", dict(width=64, epochs=23, val_frac=0.0,
                                    n_lags=3, official_metric=True)),
+    "v_noter": ("cnn_uv_v2", dict(width=128, epochs=20, val_frac=0.0, seed=0,
+                                  v_loss_weight=1.0, use_div_vort=True,
+                                  use_advection=True, n_lags=12,
+                                  out_vars=("V",), official_metric=True)),
+    "v_ter": ("cnn_uv_v2", dict(width=128, epochs=20, val_frac=0.0, seed=0,
+                                v_loss_weight=1.0, use_div_vort=True,
+                                use_advection=True, n_lags=12,
+                                out_vars=("V",), official_metric=True,
+                                use_terrain=True)),
 }
 
 
@@ -72,7 +81,7 @@ def main() -> None:
             continue
         cls_name, kwargs = RECIPE[name]
         t0 = time.time()
-        m = MODELS[cls_name](seed=0, **kwargs)
+        m = MODELS[cls_name](**{"seed": 0, **kwargs})
         m.fit(tr)
         p = m.predict(va)
         np.save(dest, p.astype(np.float32))
