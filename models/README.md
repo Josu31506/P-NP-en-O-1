@@ -12,6 +12,7 @@ Pesos del pipeline completo que generó la submission **0.49246** (Kaggle ref
 | `experts/.../seed*.onnx` | red exportada a ONNX (autocontenida) |
 | `experts/.../seed*.stats.npz` | normalización y climatología para el ONNX |
 | `manifest.json` | receta exacta: composición, mezcla, validación y cómo reproducir |
+| `submission_f12_reconstruida.csv` | predicción del ensamble **generada solo desde estos pesos** (público 0.49224) |
 
 Cada `.pt` guarda pesos, config y estadísticas de normalización/climatología.
 Se carga con `MODELS[clase].load(ruta)`.
@@ -54,3 +55,11 @@ python train/experiments/per_var_dyn/export_onnx.py 'l12_*'
 Los pesos se regeneraron con las mismas recetas y seeds. PyTorch en CPU no es
 100 % determinista, así que no son los bits originales, pero la reconstrucción
 reproduce el F12 con correlación ≥ 0.999 en las cuatro variables.
+
+## Alternativa ligera (ablación)
+
+`submission_simple_uv_l12.csv`: **1 CNN base (`uv`) + 4 especialistas de 12 h**,
+mezcla 0.5/0.5. Público **0.48315** (−0.0093 vs el pipeline completo). Sirve si
+se prioriza simplicidad (15 redes en vez de 48) aceptando esa pérdida. La mayor
+parte del costo está en reducir la base a una sola arquitectura, no en quitar
+las escalas 6 h/24 h.

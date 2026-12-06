@@ -50,6 +50,7 @@ RECIPES: dict[str, dict[str, dict[int, float]]] = {
         "V": {6: 0.25, 12: 0.30},
     },
     "base": {},
+    "simple": {v: {12: 0.50} for v in VARS},
 }
 
 # componente -> (clase, patrón de carpeta de seeds)
@@ -87,6 +88,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("out")
     ap.add_argument("--recipe", choices=sorted(RECIPES), default="f12")
+    ap.add_argument("--base", choices=["full", *COMPONENTS], default="full",
+                    help="'full' = ensamble F3 (6 arquitecturas); otro valor = un solo componente")
     ap.add_argument("--w6", type=float, default=None, help="peso uniforme (anula la receta)")
     ap.add_argument("--w12", type=float, default=None)
     ap.add_argument("--w24", type=float, default=None)
@@ -108,21 +111,27 @@ def main() -> None:
     print(f"test={test.X.shape}", flush=True)
 
     comp = {}
-    for name in COMPONENTS:
+    names = list(COMPONENTS) if args.base == "full" else [args.base]
+    for name in names:
         comp[name], n = load_component(name, test)
         print(f"  base/{name}: {n} seeds", flush=True)
 
-    # base E por variable
-    E = np.zeros_like(comp["spec"])
-    E[..., 0] = np.clip(0.5 * (comp["spec"][..., 0] + comp["uv"][..., 0]), 0, 100)
-    E[..., 1] = 0.5 * (comp["uv"][..., 1] + comp["rt"][..., 1])
-    E[..., 2] = comp["spec"][..., 2]
-    E[..., 3] = 0.5 * (comp["spec"][..., 3] + comp["uv"][..., 3])
+    if args.base != "full":
+        base = comp[args.base].copy()
+        base[..., 0] = np.clip(base[..., 0], 0, 100)
+        print(f"  base = {args.base} (un solo componente)", flush=True)
+    else:
+        # base E por variable
+        E = np.zeros_like(comp["spec"])
+        E[..., 0] = np.clip(0.5 * (comp["spec"][..., 0] + comp["uv"][..., 0]), 0, 100)
+        E[..., 1] = 0.5 * (comp["uv"][..., 1] + comp["rt"][..., 1])
+        E[..., 2] = comp["spec"][..., 2]
+        E[..., 3] = 0.5 * (comp["spec"][..., 3] + comp["uv"][..., 3])
 
-    trio = np.mean([comp["convlstm"], comp["unet"], comp["vae"]], axis=0)
-    base = E.copy()
-    for k in (0, 2, 3):
-        base[..., k] = 0.5 * E[..., k] + 0.5 * trio[..., k]
+        trio = np.mean([comp["convlstm"], comp["unet"], comp["vae"]], axis=0)
+        base = E.copy()
+        for k in (0, 2, 3):
+            base[..., k] = 0.5 * E[..., k] + 0.5 * trio[..., k]
 
     out = base.copy()
     for k, var in enumerate(VARS):

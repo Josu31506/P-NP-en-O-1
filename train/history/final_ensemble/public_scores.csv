@@ -22,3 +22,5 @@ fecha,run,archivo,public_score,notas
 2026-12-05,F10_mix_2530,/home/fabricio/preds_backup/F10_mix_2530.csv,0.49171,base 0.45 + 6h 0.25 + 12h 0.30; BEST
 2026-12-05,F10_mix_2535,/home/fabricio/preds_backup/F10_mix_2535.csv,0.49171,base 0.40 + 6h 0.25 + 12h 0.35; empata
 2026-12-05,F11_tres_escalas,train/artifacts/preds/F11_tres_escalas.csv,0.49207,U/V con 6h+12h+24h; +0.00036 sobre F10
+2026-12-05,F13_recon_desde_pesos,models/submission_f12_reconstruida.csv,0.49224,reconstruccion desde 48 redes guardadas; -0.00022 vs F12 (ruido); valida el modelo portable
+2026-12-06,F14_simple_uv_l12,models/submission_simple_uv_l12.csv,0.48315,ablacion: 1 CNN base uv + 4 especialistas 12h (0.5/0.5); -0.00931 vs F12
