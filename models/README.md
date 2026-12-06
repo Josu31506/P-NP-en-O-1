@@ -56,6 +56,18 @@ Los pesos se regeneraron con las mismas recetas y seeds. PyTorch en CPU no es
 100 % determinista, así que no son los bits originales, pero la reconstrucción
 reproduce el F12 con correlación ≥ 0.999 en las cuatro variables.
 
+## Mejoras medidas (F15 y F16)
+
+- **F15 — base ponderada por variable** (`base_weights_holdout.json`): pesos
+  ajustados sobre un holdout cronológico (80/20, junio) con validación por
+  bloques. Público **0.49318** (mejor). La ganancia sobre F12 es modesta porque
+  los expertos ya absorbían parte de la mejora.
+- **F16 — base v3** (`base_weights_holdout_v3.json`, añade `convlstm3o`): público
+  **0.49307**, sin mejora dentro del ruido. El ConvLSTM con pérdida oficial
+  ayuda en T/U/V pero no en RH.
+- Descartados por no transferir a julio: corrección de sesgo por celda/hora y
+  escalado global de anomalías (el salto estacional junio→julio los invalida).
+
 ## Alternativa ligera (ablación)
 
 `submission_simple_uv_l12.csv`: **1 CNN base (`uv`) + 4 especialistas de 12 h**,

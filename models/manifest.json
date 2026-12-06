@@ -1,10 +1,10 @@
 {
   "name": "P-NP-en-O-1 · downscaling Cordillera Blanca",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "created_at": "2026-12-05",
   "task": "GFS 17x13x4 -> WRF 70x35x4 (RH, T, U, V)",
-  "submission_public_score": 0.49246,
-  "kaggle_ref": "59374006",
+  "submission_public_score": 0.49318,
+  "kaggle_ref": "59417394",
   "metric": "1 - mean_v(RMSE_v / C_v) with C = RH 25.360, T 2.0652, U 2.6776, V 2.0876",
   "pipeline": {
     "base": {
@@ -75,6 +75,19 @@
             1,
             2
           ]
+        },
+        "convlstm3o": {
+          "model": "convlstm",
+          "width": 64,
+          "epochs": 23,
+          "n_lags": 3,
+          "official_metric": true,
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "note": "experimento 2; aporta en T/U/V pero no supera la receta F15 (F16=0.49307)"
         }
       },
       "recipe": {
@@ -192,7 +205,9 @@
     "build_submission": "python train/experiments/final_ensemble/build_from_models.py salida.csv --recipe f12",
     "retrain_base": "python train/experiments/final_ensemble/train_base_multiseed.py",
     "retrain_experts": "MODEL_OUT=models/experts python train/experiments/per_var_dyn/train_dyn_var.py VAR LAGS EPOCHS WIDTH",
-    "export_onnx": "python train/experiments/per_var_dyn/export_onnx.py 'l12_*'"
+    "export_onnx": "python train/experiments/per_var_dyn/export_onnx.py 'l12_*'",
+    "build_best": "python train/experiments/final_ensemble/build_from_models.py salida.csv --recipe f12 --base-weights train/experiments/final_ensemble/base_weights_holdout.json",
+    "fit_base_weights": "python train/experiments/final_ensemble/fit_base_weights.py"
   },
   "files": {
     "base": {
@@ -249,6 +264,15 @@
       },
       "models/base/vae/seed2.pt": {
         "bytes": 2313519
+      },
+      "models/base/convlstm3o/seed0.pt": {
+        "bytes": 2486176
+      },
+      "models/base/convlstm3o/seed1.pt": {
+        "bytes": 2486176
+      },
+      "models/base/convlstm3o/seed2.pt": {
+        "bytes": 2486176
       }
     },
     "experts": {

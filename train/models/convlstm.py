@@ -37,9 +37,10 @@ class ConvLSTMCell(nn.Module):
 class ConvLSTMNet(nn.Module):
     """Encoder recurrente en GFS y decoder condicionado por DEM en WRF."""
 
-    def __init__(self, width: int = 64):
+    def __init__(self, width: int = 64, n_lags: int = 3):
         super().__init__()
         self.width = int(width)
+        self.n_lags = int(n_lags)
         self.cell = ConvLSTMCell(input_channels=6, hidden_channels=self.width)
         self.register_buffer("grid", torch.zeros(1, 70, 35, 2))
         self.register_buffer("dem", torch.zeros(1, 1, 70, 35))
@@ -53,13 +54,14 @@ class ConvLSTMNet(nn.Module):
         )
 
     def forward(self, x: torch.Tensor, time_features: torch.Tensor) -> torch.Tensor:
-        # x: (batch, 3, 17, 13, 4), orden temporal t-2, t-1, t.
+        # x: (batch, n_lags, 17, 13, 4), orden temporal t-(n_lags-1) ... t.
         b = x.shape[0]
         seq = x.permute(0, 1, 4, 2, 3)
         h = x.new_zeros((b, self.width, 17, 13))
         c = x.new_zeros((b, self.width, 17, 13))
         sin_t, cos_t = time_features[:, 0], time_features[:, 1]
-        for step, lag in enumerate((2, 1, 0)):
+        for step in range(self.n_lags):
+            lag = self.n_lags - 1 - step
             angle = 2.0 * math.pi * lag / 24.0
             sin_lag = sin_t * math.cos(angle) - cos_t * math.sin(angle)
             cos_lag = cos_t * math.cos(angle) + sin_t * math.sin(angle)
@@ -84,5 +86,10 @@ class ConvLSTM(CNN):
 
     PROGRESS_NAME = "convlstm"
 
+    def __init__(self, width: int = 64, n_lags: int = 3, **kwargs):
+        super().__init__(width=width, **kwargs)
+        self.n_lags = int(n_lags)
+        self.config["n_lags"] = self.n_lags
+
     def _make_net(self) -> ConvLSTMNet:
-        return ConvLSTMNet(self.width)
+        return ConvLSTMNet(self.width, self.n_lags)

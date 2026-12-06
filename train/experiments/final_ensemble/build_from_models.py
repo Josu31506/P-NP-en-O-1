@@ -61,6 +61,8 @@ COMPONENTS = {
     "convlstm": "convlstm",
     "unet": "unet",
     "vae": "vae_per_var",
+    "convlstm12": "convlstm",
+    "convlstm3o": "convlstm",
 }
 
 
@@ -90,10 +92,20 @@ def main() -> None:
     ap.add_argument("--recipe", choices=sorted(RECIPES), default="f12")
     ap.add_argument("--base", choices=["full", *COMPONENTS], default="full",
                     help="'full' = ensamble F3 (6 arquitecturas); otro valor = un solo componente")
+    ap.add_argument("--base-weights", default=None,
+                    help="JSON {var: {componente: peso}} para mezclar la base por variable "
+                         "(anula la receta F3; requiere --base full)")
     ap.add_argument("--w6", type=float, default=None, help="peso uniforme (anula la receta)")
     ap.add_argument("--w12", type=float, default=None)
     ap.add_argument("--w24", type=float, default=None)
     ap.add_argument("--no-experts", action="store_true")
+    ap.add_argument("--bias", default=None, help=".npz con bias_cell / bias_cell_hour")
+    ap.add_argument("--bias-alpha", type=float, default=0.0,
+                    help="factor de la corrección de sesgo (0 = sin corrección)")
+    ap.add_argument("--bias-mode", choices=["cell", "cellhour"], default="cellhour")
+    ap.add_argument("--shrink", default="1,1,1,1",
+                    help="factores k por variable (RH,T,U,V) sobre las anomalías; "
+                         "k<1 encoge (atenúa ruido), k>1 expande")
     args = ap.parse_args()
 
     if args.no_experts or args.recipe == "base":
@@ -110,8 +122,20 @@ def main() -> None:
     train, test = load_data()
     print(f"test={test.X.shape}", flush=True)
 
+    bw = None
+    if args.base_weights:
+        import json
+
+        bw = json.loads(Path(args.base_weights).read_text())
+
     comp = {}
-    names = list(COMPONENTS) if args.base == "full" else [args.base]
+    if args.base == "full" and bw is not None:
+        needed = sorted({c for w in bw.values() for c in w if w[c] > 0})
+        names = [c for c in COMPONENTS if c in needed]
+    elif args.base == "full":
+        names = list(COMPONENTS)
+    else:
+        names = [args.base]
     for name in names:
         comp[name], n = load_component(name, test)
         print(f"  base/{name}: {n} seeds", flush=True)
@@ -120,6 +144,20 @@ def main() -> None:
         base = comp[args.base].copy()
         base[..., 0] = np.clip(base[..., 0], 0, 100)
         print(f"  base = {args.base} (un solo componente)", flush=True)
+    elif bw is not None:
+        base = np.zeros_like(comp[names[0]])
+        for k, var in enumerate(VARS):
+            w = {n: float(x) for n, x in bw[var].items()}
+            wsum = float(sum(w.values()))
+            if wsum <= 0:
+                raise SystemExit(f"{var}: pesos de base vacíos")
+            w = {n: x / wsum for n, x in w.items()}
+            for name, wv in w.items():
+                if wv > 0:
+                    base[..., k] += wv * comp[name][..., k]
+            if var == "RH":
+                base[..., k] = np.clip(base[..., k], 0, 100)
+            print(f"  base {var}: {w}", flush=True)
     else:
         # base E por variable
         E = np.zeros_like(comp["spec"])
@@ -155,6 +193,34 @@ def main() -> None:
             val = np.clip(val, 0, 100)
         out[..., k] = val
         print(f"  {var}: base={1 - wsum:.2f} {' '.join(used)}", flush=True)
+
+    # escalado de anomalías respecto a la climatología del train
+    ks = [float(x) for x in args.shrink.split(",")]
+    if len(ks) != 4:
+        raise SystemExit("--shrink necesita 4 valores: RH,T,U,V")
+    if any(k != 1.0 for k in ks):
+        from train.utils.data import climatology
+
+        clim = climatology(train.Y, train.times).astype(np.float64)
+        hh = np.array([int(str(t)[-2:]) for t in test.times])
+        for k in range(4):
+            if ks[k] != 1.0:
+                out[..., k] = clim[hh][..., k] + ks[k] * (out[..., k] - clim[hh][..., k])
+        out[..., 0] = np.clip(out[..., 0], 0, 100)
+        print(f"  shrink={ks}", flush=True)
+
+    # corrección de sesgo sistemático (celda y hora UTC)
+    if args.bias and args.bias_alpha != 0.0:
+        bz = np.load(args.bias)
+        key = "bias_cell_hour" if args.bias_mode == "cellhour" else "bias_cell"
+        bias = bz[key].astype(np.float64)
+        if args.bias_mode == "cellhour":
+            hours = np.array([int(str(t)[-2:]) for t in test.times])
+            out = out - args.bias_alpha * bias[hours]
+        else:
+            out = out - args.bias_alpha * bias[None]
+        out[..., 0] = np.clip(out[..., 0], 0, 100)
+        print(f"  bias {args.bias_mode} alpha={args.bias_alpha}", flush=True)
 
     # rejilla -> CSV
     samp = pd.read_csv(DATA_DIR / "sample_submission.csv")

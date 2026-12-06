@@ -336,7 +336,7 @@ class CNN(Model):
         dev = self._dev()
         idx = split.train_indices
 
-        W = make_windows(split.X, split.times)[idx]
+        W = make_windows(split.X, split.times, getattr(self, "n_lags", 3))[idx]
         Y = split.Y[idx]
         t = split.times[idx]
         h = hour_of_day(t)
@@ -447,7 +447,7 @@ class CNN(Model):
         if not hasattr(self, "net_"):
             raise RuntimeError("llama a fit() antes de predict()")
         idx = split.eval_indices
-        W = make_windows(split.X, split.times)[idx]
+        W = make_windows(split.X, split.times, getattr(self, "n_lags", 3))[idx]
         times = split.times[idx]
         h = hour_of_day(times)
         return self._predict(W, h, self._time_features(times))
