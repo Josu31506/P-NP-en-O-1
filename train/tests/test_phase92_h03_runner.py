@@ -14,6 +14,7 @@ from train.experiments.final_hybrid.audit import canonical_sha, sha256, validate
 from train.experiments.final_hybrid.h03_oof_runner import (
     CONFIG,
     _training_only_split,
+    _write_dependency_manifest,
     audit_historical_configuration,
 )
 
@@ -68,6 +69,13 @@ def test_h03_fit_receives_only_pre_cutoff_arrays():
     assert isolated.X.shape[0] == isolated.Y.shape[0] == len(isolated.times) == 1
     assert not hasattr(isolated, "eval_idx") or isolated.eval_idx is None
     np.testing.assert_array_equal(isolated.Y, Y[:1])
+
+
+def test_h03_dependency_manifest_hash_is_stable_with_explicit_utf8_newlines(tmp_path):
+    doc = {"schema_version": 1, "dependency": "synthetic", "value": 3}
+    result = _write_dependency_manifest(tmp_path, doc)
+    actual = hashlib.sha256((tmp_path / "dependency_manifest.json").read_bytes()).hexdigest()
+    assert result["sha256"] == actual
 
 
 def _write_external_h03_manifest(tmp_path: Path):
