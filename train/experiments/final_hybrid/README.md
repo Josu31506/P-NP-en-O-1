@@ -56,3 +56,29 @@ python -m train.experiments.final_hybrid.compare_h03
 `legacy_artifacts.py` clasifica los artefactos anteriores. H03 cuenta con predicción, verdad, timestamps y config guardada, y su media de semillas se puede comprobar aritméticamente; los ficheros antiguos no contienen un manifest de ejecución con hashes/cutoff. ST01 conserva predicción, verdad y timestamps, pero faltan config/cutoff en varios outputs. S06/E09/E10 no tienen aquí predicciones crudas suficientes. Estos niveles se reflejan en los informes privados y no se presentan como procedencia completa.
 
 El diccionario oficial de unidades de la competencia no estuvo accesible en la inspección local/web. Por ese motivo no se entrenan las variantes K03-B/C que dependen de unidades físicas. Los supuestos RH %, T K y U/V m/s permanecen pendientes de confirmación oficial. Los reportes, modelos, predicciones, hashes y datos de `train/outputs/phase_9_1/` se excluyen de Git.
+
+## Fase 9.2: confirmación causal multisemilla H03/F15
+
+`h03_oof_runner.py` ejecuta la implementación original `CNNTerrain` desde un checkout aislado fijado en el commit de Fabricio `2b18508af7b2be66af3e738651b134638cf4cdaa`. No copia ni modifica `train/utils` o `train/models` entre ramas. Antes del primer fit contrasta los parámetros congelados de H03 con las configuraciones guardadas en los NPZ históricos; seed0 F3 se marca como configuración histórica ausente.
+
+Cada fit recibe un `Split` construido únicamente con X, Y y timestamps anteriores al inicio del fold. La verdad de validación no es accesible al método `fit`; la predicción usa luego las entradas GFS hasta la hora objetivo. `val_frac=0` evita selección de época. El runner registra hashes de los módulos topográficos y sus dependencias, los dos datasets, commit, configuración, semillas, cutoff, tiempos, target, checkpoint, predicción, climatología de train, VRAM y duración. Se reanuda únicamente con artefactos completos y hashes e identidad coincidentes.
+
+```powershell
+$env:DATA_DIR = 'C:\ruta\privada\data'
+$source = 'C:\ruta\al\worktree\fabricio'
+$legacy = 'C:\ruta\privada\train\outputs'
+python train/experiments/final_hybrid/h03_oof_runner.py `
+  --source-root $source --data-dir $env:DATA_DIR --legacy-root $legacy `
+  --folds F1,F2,F3 --seeds 0,1,2 --budget-minutes 90
+python -m train.experiments.final_hybrid.oof_runner `
+  --folds F1,F2,F3 --seeds 1,2 --budget-minutes <minutos_restantes> `
+  --out train/outputs/phase_9_2/oof/f15
+python -m train.experiments.final_hybrid.build_multiseed
+python -m train.experiments.final_hybrid.compare_phase92 --legacy-root $legacy
+```
+
+Los 48 artefactos F15 seed0 de Fase 9.1 son reutilizados tal como están. El auditor acepta su runner solo si el hash coincide con un blob Git inmutable preservado (en esos runs tempranos el HEAD anotado precedía al archivo runner). Los seeds F15 1 y 2 toman la configuración de los checkpoints base guardados como plantilla, pero entrenan pesos nuevos desde la semilla indicada; los checkpoints plantilla no se usan para inicializar pesos.
+
+`build_multiseed.py` aplica sin reoptimizar las ponderaciones históricas para F15-S0/S1/S2 y promedia sus predicciones finales en float64, convirtiendo el promedio a float32. `compare_phase92.py` congela alpha=0.10 y evalúa J01-A (mezcla final), J01-B (solo base) y una comprobación complementaria con pesos uniformes de seis arquitecturas base, definidos sin usar etiquetas externas. Los coeficientes expertos F12 de esa comprobación siguen siendo históricos.
+
+F1/F2 son los únicos bloques de selección; F3 es diagnóstico de transferencia. Ninguno es un periodo virgen. Aunque los fits sean causales, las ponderaciones F15 históricas vieron targets de junio, por lo que la comparación retrospectiva del procedimiento de mezcla no es completamente causal. Los intervalos bootstrap no corrigen la exposición histórica. Los NPZ, checkpoints, manifiestos, hashes, métricas y el informe privado se quedan en `train/outputs/phase_9_2/`, ignorado por Git. Solo se prepara notebook Kaggle si el candidato satisface todas las puertas; el pipeline no envía una submission.

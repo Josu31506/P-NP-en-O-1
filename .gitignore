@@ -35,3 +35,6 @@ train/outputs/phase_9/
 
 # Artefactos privados de validación OOF causal Fase 9.1
 train/outputs/phase_9_1/
+
+# Artefactos privados de confirmación causal multisemilla Fase 9.2
+train/outputs/phase_9_2/

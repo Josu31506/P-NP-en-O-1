@@ -6,8 +6,11 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from train.utils.data import VARS
-from train.utils.metrics import OFFICIAL_CLIM_RMSE, OFFICIAL_HOURS
+# Keep the pooled evaluator independent of a particular train.utils checkout.
+# This lets audits consume predictions produced by an isolated model worktree.
+VARS = ("RH", "T", "U", "V")
+OFFICIAL_CLIM_RMSE = {"RH": 25.360, "T": 2.0652, "U": 2.6776, "V": 2.0876}
+OFFICIAL_HOURS = (0, 3, 6, 9, 12, 15, 18, 21)
 
 
 def evaluate_pooled(
