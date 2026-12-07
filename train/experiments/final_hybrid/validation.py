@@ -67,11 +67,15 @@ def plan_nested_expanding_folds(
         raise ValueError("timestamps deben ser únicos y estrictamente cronológicos")
 
     result = []
+    previous_end = None
     for start_s, end_s in outer_blocks:
         start = pd.to_datetime(start_s, format="%Y%m%d%H")
         end = pd.to_datetime(end_s, format="%Y%m%d%H")
         if start >= end:
             raise ValueError(f"bloque externo inválido [{start_s}, {end_s})")
+        if previous_end is not None and start < previous_end:
+            raise ValueError(f"bloques externos solapados o desordenados antes de [{start_s}, {end_s})")
+        previous_end = end
         outer = _fold(dates, start, end)
         inner_folds = []
         for offset in range(n_inner, 0, -1):
@@ -95,7 +99,11 @@ def plan_nested_expanding_folds(
             ))
         if not inner_folds:
             raise ValueError(f"{start_s}: no hay suficientes fechas para folds internos")
-        result.append(NestedFold(outer=outer, inner=tuple(inner_folds)))
+        inner_ordered = sorted(inner_folds, key=lambda x: x.validation_start)
+        for left, right in zip(inner_ordered, inner_ordered[1:]):
+            if left.validation_end_exclusive > right.validation_start:
+                raise ValueError(f"folds internos solapados antes del bloque externo {start_s}")
+        result.append(NestedFold(outer=outer, inner=tuple(inner_ordered)))
     return tuple(result)
 
 
@@ -139,6 +147,9 @@ def fit_scalar_blend(
         raise ValueError("se requiere al menos un fold interno")
     if len(set(all_times)) != len(all_times):
         raise ValueError("bloques internos duplicados; se exige OOF sin solapamiento")
+    ordered_times = np.asarray(all_times, dtype=str)
+    if np.any(ordered_times[:-1] >= ordered_times[1:]):
+        raise ValueError("bloques internos solapados o desordenados; se exige OOF cronológico")
 
     base = np.concatenate(baseline_parts)
     cand = np.concatenate(candidate_parts)
@@ -173,7 +184,10 @@ def paired_block_bootstrap(
         raise ValueError("predicciones y timestamps incompatibles")
     if block_days < 1 or replicates < 1 or not all(np.isfinite(a).all() for a in (b, c, y)):
         raise ValueError("parámetros bootstrap o datos inválidos")
-    dates = pd.to_datetime(t, format="%Y%m%d%H", errors="raise").normalize()
+    parsed_times = pd.to_datetime(t, format="%Y%m%d%H", errors="raise")
+    if len(np.unique(t)) != len(t) or np.any(t[:-1] >= t[1:]):
+        raise ValueError("timestamps bootstrap duplicados o no cronológicos")
+    dates = parsed_times.normalize()
     official_mask = np.isin(np.array([int(x[-2:]) for x in t]), OFFICIAL_HOURS)
     b, c, y, t, dates = b[official_mask], c[official_mask], y[official_mask], t[official_mask], dates[official_mask]
     if not len(t):
@@ -209,28 +223,93 @@ def paired_block_bootstrap(
 
 def promotion_gates(
     *,
-    official_oof_gain: float,
-    improved_external_blocks: int,
-    total_external_blocks: int,
-    bootstrap_2d_lower: float,
-    bootstrap_4d_lower: float,
-    no_important_variable_regression: bool,
-    stable_across_seeds: bool,
-    leakage_free: bool,
-    reproducible: bool,
+    candidate_manifests: Sequence["Path"],
+    baseline_manifests: Sequence["Path"],
+    seed_manifests: Sequence["Path"],
+    reproducibility_pairs: Sequence[tuple["Path", "Path"]],
+    repo_root: "Path",
+    data_dir: "Path",
 ) -> dict[str, object]:
-    """Apply the frozen operational gates from the Phase 9 anti-overfit protocol."""
-    if total_external_blocks < 1:
-        raise ValueError("total_external_blocks debe ser positivo")
-    checks = {
-        "official_oof_gain_at_least_0_002": official_oof_gain >= 0.002,
-        "improves_at_least_two_thirds_of_blocks": improved_external_blocks / total_external_blocks >= 2/3,
-        "bootstrap_2_day_lower_positive": bootstrap_2d_lower > 0,
-        "bootstrap_4_day_lower_positive": bootstrap_4d_lower > 0,
-        "no_important_variable_regression": bool(no_important_variable_regression),
-        "stable_across_seeds": bool(stable_across_seeds),
-        "leakage_free": bool(leakage_free),
-        "reproducible": bool(reproducible),
+    """Recompute promotion gates from hashed OOF artifacts, not caller booleans.
+
+    Each seed/fold artifact must carry and pass the OOF provenance validator.
+    Reproduction pairs must repeat the exact identity and agree numerically.
+    """
+    from collections import defaultdict
+    from pathlib import Path
+    from train.experiments.final_hybrid.audit import compare_oof_manifests, validate_oof_artifact
+    from train.utils.data import VARS
+    from train.utils.metrics import OFFICIAL_CLIM_RMSE
+    import numpy as np
+
+    candidate_paths=[Path(x) for x in candidate_manifests]
+    baseline_paths=[Path(x) for x in baseline_manifests]
+    seed_paths=[Path(x) for x in seed_manifests]
+    repo_root,data_dir=Path(repo_root),Path(data_dir)
+    comparison=compare_oof_manifests(candidate_paths,baseline_paths,repo_root=repo_root,data_dir=data_dir)
+    fold_count=len(comparison["folds"])
+    block_deltas=[float(x["delta_official"]) for x in comparison["folds"].values()]
+    official_gain=float(comparison["pooled_official_gain"])
+    boot=comparison["paired_bootstrap"]
+    rmse_delta={v:(comparison["candidate_pooled"]["rmse"][v]-comparison["baseline_pooled"]["rmse"][v]) / OFFICIAL_CLIM_RMSE[v] for v in VARS}
+
+    verified_seeds=[validate_oof_artifact(p,repo_root=repo_root,data_dir=data_dir) for p in seed_paths]
+    seed_groups=defaultdict(dict)
+    for item in verified_seeds:
+        m=item["manifest"]
+        group=(m["identity"]["component"],m["fold"])
+        seed=int(m["seed"])
+        if seed in seed_groups[group]: raise ValueError(f"duplicate seed evidence for {group}/{seed}")
+        seed_groups[group][seed]=item
+    expected_folds={"F1","F2","F3"}
+    if set(comparison["folds"])!=expected_folds:
+        raise ValueError("promotion requires exactly the predeclared external folds F1, F2 and F3")
+    components={component for component,_ in seed_groups}
+    seed_coverage=any(all(set(seed_groups.get((component,fold),{})) >= {0,1,2} for fold in expected_folds) for component in components)
+    seed_score_spreads=[]
+    for (component,fold),runs in seed_groups.items():
+        if fold not in expected_folds or not {0,1,2}.issubset(runs):
+            continue
+        scores=[]
+        for seed in (0,1,2):
+            item=runs[seed]
+            from train.experiments.final_hybrid.metrics import evaluate_pooled
+            scores.append(evaluate_pooled([(item["prediction"],item["truth"],item["climatology"],item["times"])])["score_official"])
+        seed_score_spreads.append({"component":component,"fold":fold,"range":float(max(scores)-min(scores))})
+    # Operational stability rule frozen before any model comparison: <=0.005
+    # score range across three seeds per component/fold.
+    stable=seed_coverage and bool(seed_score_spreads) and max(x["range"] for x in seed_score_spreads)<=0.005
+
+    reproduction_results=[]
+    for left_path,right_path in reproducibility_pairs:
+        left=validate_oof_artifact(Path(left_path),repo_root=repo_root,data_dir=data_dir)
+        right=validate_oof_artifact(Path(right_path),repo_root=repo_root,data_dir=data_dir)
+        if left["manifest"]["identity_sha256"]!=right["manifest"]["identity_sha256"]:
+            raise ValueError("reproduction pair has different experiment identities")
+        if not np.array_equal(left["times"],right["times"]) or not np.array_equal(left["truth"],right["truth"]):
+            raise ValueError("reproduction pair has different timestamps or truth")
+        max_abs=float(np.max(np.abs(left["prediction"].astype(np.float64)-right["prediction"].astype(np.float64))))
+        reproduction_results.append({"identity":left["manifest"]["identity_sha256"],"max_abs_difference":max_abs,"within_1e-6":max_abs<=1e-6})
+    candidate_items=[validate_oof_artifact(p,repo_root=repo_root,data_dir=data_dir) for p in candidate_paths]
+    candidate_keys={(x["manifest"]["identity"]["component"],x["manifest"]["fold"],int(x["manifest"]["seed"])) for x in candidate_items}
+    reproduced_items=[validate_oof_artifact(Path(a),repo_root=repo_root,data_dir=data_dir) for a,_ in reproducibility_pairs]
+    reproduced_keys={(x["manifest"]["identity"]["component"],x["manifest"]["fold"],int(x["manifest"]["seed"])) for x in reproduced_items}
+    reproducible=bool(reproduction_results) and candidate_keys==reproduced_keys and all(x["within_1e-6"] for x in reproduction_results)
+    improved=sum(x>0 for x in block_deltas)
+    checks={
+      "official_oof_gain_at_least_0_002":official_gain>=0.002,
+      "improves_at_least_two_thirds_of_blocks":fold_count>0 and improved/fold_count>=2/3,
+      "bootstrap_2_day_lower_positive":float(boot["2"]["ci95_low"])>0,
+      "bootstrap_4_day_lower_positive":float(boot["4"]["ci95_low"])>0,
+      "no_important_variable_regression":all(delta<=0.01 for delta in rmse_delta.values()),
+      "stable_across_three_seeds":stable,
+      "leakage_free_and_provenance_verified":bool(candidate_paths and baseline_paths),
+      "reproducible_numeric_rerun":reproducible,
     }
-    return {"promote": all(checks.values()), "checks": checks,
-            "failed_gates": [name for name, passed in checks.items() if not passed]}
+    return {"promote":all(checks.values()),"checks":checks,
+      "failed_gates":[k for k,v in checks.items() if not v],"comparison":comparison,
+      "normalized_rmse_delta_by_variable":rmse_delta,"seed_score_spreads":seed_score_spreads,
+      "reproduction_checks":reproduction_results,
+      "stability_range_threshold":0.005,"variable_regression_threshold_normalized":0.01,
+      "evidence_paths":{"candidate_manifests":[str(x) for x in candidate_paths],
+       "baseline_manifests":[str(x) for x in baseline_paths],"seed_manifests":[str(x) for x in seed_paths]}}

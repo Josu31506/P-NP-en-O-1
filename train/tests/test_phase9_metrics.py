@@ -106,20 +106,8 @@ def test_paired_bootstrap_is_reproducible_and_promotion_gates_are_frozen():
     b = paired_block_bootstrap(base, candidate, truth, times, block_days=2, replicates=50, seed=17)
     assert a == b
     assert a["observed_delta"] > 0
-    accepted = promotion_gates(
-        official_oof_gain=.002, improved_external_blocks=2, total_external_blocks=3,
-        bootstrap_2d_lower=.001, bootstrap_4d_lower=.0001,
-        no_important_variable_regression=True, stable_across_seeds=True,
-        leakage_free=True, reproducible=True,
-    )
-    assert accepted["promote"]
-    rejected = promotion_gates(
-        official_oof_gain=.001, improved_external_blocks=1, total_external_blocks=3,
-        bootstrap_2d_lower=-.001, bootstrap_4d_lower=.0001,
-        no_important_variable_regression=True, stable_across_seeds=True,
-        leakage_free=True, reproducible=True,
-    )
-    assert not rejected["promote"]
+    with pytest.raises(TypeError):
+        promotion_gates(leakage_free=True, stable_across_seeds=True, reproducible=True)
 
 
 def _synthetic_provenance(tmp_path):

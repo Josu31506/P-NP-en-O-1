@@ -33,3 +33,26 @@ Los predictores reconstruidos, manifiestos, hashes, CSVs, datos y reportes de di
 No se encontraron predicciones OOF de F15 ni un CSV realmente enviado para comparación directa. Por ello no se atribuye al CSV reconstruido el score público histórico. Los predictores disponibles de H03/ST01 no permiten verificar cronología de entrenamiento. No se entrenó K01/K02/K03 ni se generaron notebooks de candidatos, y no se promovió ningún ensemble.
 
 La app actual ofrece solo dos horas de contexto, mientras algunos especialistas F15 necesitan ventanas más largas; el bundle de inferencia de la app no se considera listo para reproducir F15. Tampoco se ha confirmado de forma independiente el diccionario oficial de unidades meteorológicas. Antes de entrenar una variante física, se requieren predicciones OOF cronológicamente compatibles con F15, metadatos de cutoff, verificación de unidades y una interfaz de inferencia con el historial requerido.
+
+
+## Fase 9.1: F15-PROXY-S0 y procedencia OOF
+
+`oof_runner.py` ejecuta las 16 configuraciones congeladas de F15 con seed 0 en F1, F2 y F3. Carga la configuración de los checkpoints de referencia, pero inicializa y entrena pesos nuevos para cada cutoff temporal. Cada fit usa `train_idx` anterior al bloque; la climatología meteorológica se estima solo con ese subconjunto. Las ventanas de entrada usan únicamente X de GFS disponible hasta la hora objetivo; ninguna etiqueta WRF de validación entra en el ajuste.
+
+El runner requiere CUDA, persiste checkpoint y predicción al completar cada configuración, registra hashes, commit, timestamps de train y validación, orden RH/T/U/V, métricas, tiempo, VRAM y dispositivo, y reanuda solo cuando la identidad y los hashes coinciden. No sobrescribe un directorio parcial o incompatible. El manifiesto completo de un fold requiere las seis bases y los diez expertos.
+
+```powershell
+$env:DATA_DIR = 'C:\ruta\privada\data'
+python -m train.experiments.final_hybrid.oof_runner --folds F1,F2,F3 --budget-minutes 60
+python -m train.experiments.final_hybrid.assemble_proxy
+python -m train.experiments.final_hybrid.legacy_artifacts
+python -m train.experiments.final_hybrid.compare_h03
+```
+
+`assemble_proxy.py` aplica las reglas históricas F15 congeladas: `base_weights_holdout.json` (normalizado por variable) y mezcla F12 de los expertos. Esas ponderaciones son retrospectivas y sus bloques históricos pudieron influir en su selección. F15-PROXY-S0 no es F15 completo: utiliza una semilla recién entrenada y no hereda los 48 pesos de la submission.
+
+`audit.py` verifica los artefactos OOF contra los archivos fuente, la partición F1/F2/F3, el cutoff de train, truth/timestamps, variables y hashes. Compara solo predicciones con la misma verdad y horas, agrega SSE, calcula RMSE por variable, correlación de residuos y bootstrap pareado. `promotion_gates` deriva causalidad, estabilidad y reproducibilidad de manifests, tres seeds y pares de rerun; ya no acepta flags booleanos del llamador. F1/F2 sirven para el piloto; F3 queda como diagnóstico y no se usa para ajustar coeficientes. Todas las ventanas históricas siguen potencialmente expuestas.
+
+`legacy_artifacts.py` clasifica los artefactos anteriores. H03 cuenta con predicción, verdad, timestamps y config guardada, y su media de semillas se puede comprobar aritméticamente; los ficheros antiguos no contienen un manifest de ejecución con hashes/cutoff. ST01 conserva predicción, verdad y timestamps, pero faltan config/cutoff en varios outputs. S06/E09/E10 no tienen aquí predicciones crudas suficientes. Estos niveles se reflejan en los informes privados y no se presentan como procedencia completa.
+
+El diccionario oficial de unidades de la competencia no estuvo accesible en la inspección local/web. Por ese motivo no se entrenan las variantes K03-B/C que dependen de unidades físicas. Los supuestos RH %, T K y U/V m/s permanecen pendientes de confirmación oficial. Los reportes, modelos, predicciones, hashes y datos de `train/outputs/phase_9_1/` se excluyen de Git.

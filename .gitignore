@@ -32,3 +32,6 @@ train/artifacts/
 
 # Experimentos y resultados privados de Fase 9
 train/outputs/phase_9/
+
+# Artefactos privados de validación OOF causal Fase 9.1
+train/outputs/phase_9_1/
