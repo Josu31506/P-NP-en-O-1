@@ -38,3 +38,6 @@ train/outputs/phase_9_1/
 
 # Artefactos privados de confirmación causal multisemilla Fase 9.2
 train/outputs/phase_9_2/
+
+# Diagnósticos, repeticiones y resultados privados de Fase 9.3
+train/outputs/phase_9_3/

@@ -79,6 +79,28 @@ python -m train.experiments.final_hybrid.compare_phase92 --legacy-root $legacy
 
 Los 48 artefactos F15 seed0 de Fase 9.1 son reutilizados tal como están. El auditor acepta su runner solo si el hash coincide con un blob Git inmutable preservado (en esos runs tempranos el HEAD anotado precedía al archivo runner). Los seeds F15 1 y 2 toman la configuración de los checkpoints base guardados como plantilla, pero entrenan pesos nuevos desde la semilla indicada; los checkpoints plantilla no se usan para inicializar pesos.
 
-`build_multiseed.py` aplica sin reoptimizar las ponderaciones históricas para F15-S0/S1/S2 y promedia sus predicciones finales en float64, convirtiendo el promedio a float32. `compare_phase92.py` congela alpha=0.10 y evalúa J01-A (mezcla final), J01-B (solo base) y una comprobación complementaria con pesos uniformes de seis arquitecturas base, definidos sin usar etiquetas externas. Los coeficientes expertos F12 de esa comprobación siguen siendo históricos.
+`build_multiseed.py` aplica sin reoptimizar las ponderaciones históricas para F15-S0/S1/S2 y promedia sus predicciones finales en float64, convirtiendo el promedio a float32. `compare_phase92.py` congela alpha=0.10 y evalúa J01-A (mezcla final), J01-B (solo base) y una comprobación complementaria con pesos iguales por variable entre arquitecturas base elegibles, excluyendo `rt` para U/V porque no predice esos canales. Los coeficientes expertos F12 de esa comprobación siguen siendo históricos.
 
 F1/F2 son los únicos bloques de selección; F3 es diagnóstico de transferencia. Ninguno es un periodo virgen. Aunque los fits sean causales, las ponderaciones F15 históricas vieron targets de junio, por lo que la comparación retrospectiva del procedimiento de mezcla no es completamente causal. Los intervalos bootstrap no corrigen la exposición histórica. Los NPZ, checkpoints, manifiestos, hashes, métricas y el informe privado se quedan en `train/outputs/phase_9_2/`, ignorado por Git. Solo se prepara notebook Kaggle si el candidato satisface todas las puertas; el pipeline no envía una submission.
+
+## Fase 9.3: diagnóstico residual y transferencia regularizada
+
+`residual_diagnostics.py` resume errores OOF de F15 y H03 por variable, terreno, hora UTC, contexto meteorológico relativo, anomalías, mes y extremos. El muestreo del GFS a las coordenadas WRF respeta el padding cero del sampler original. Los cortes meteorológicos se ajustan con X pre-fold; unidades y convención de signo no verificadas se etiquetan como relativas o provisionales. F3 se conserva como diagnóstico.
+
+`chronological_blend.py` congela un ajuste ridge convexo por variable, con penalización `lambda = 4 * mean((H03 - F15)^2)`, y solo aprende con timestamps oficiales anteriores al fold objetivo. Evalúa F1→F2 y F1/F2→F3. La segunda evaluación es diagnóstica y no participa en selección. El script compara además contra F15 histórico, una referencia de pesos iguales sobre componentes elegibles (excluye `rt` en U/V) y J01-A fijo. No explora alphas ni modifica umbrales de promoción.
+
+`compare_phase92.py` informa por separado las correlaciones de residuos H03/F15 y J01-A/F15, además del error, sesgo y ganancia marginal por variable. Los artefactos y tablas con métricas reales se mantienen bajo `train/outputs/phase_9_3/` y se ignoran por Git.
+
+`inference_context.py` valida hasta 24 muestras GFS horarias en orden RH/T/U/V y produce ventanas con la misma convención de relleno del entrenamiento. Es un adaptador de entradas, no un runner de inferencia completo: la disponibilidad de checkpoints F15, la identidad del bundle de submission y la paridad con el despliegue se deben verificar antes de usarlo operativamente.
+
+La validación final de esta fase aprobó 48 pruebas de `train/tests`. La suite `feature_engineering/tests`, ejecutada desde su checkout aislado, aprobó 64 pruebas y omitió explícitamente 2 que requieren artefactos oficiales privados.
+
+```powershell
+$env:DATA_DIR = 'C:\ruta\privada\data'
+python -m train.experiments.final_hybrid.residual_diagnostics --terrain-root C:\ruta\al\worktree\feature-engineering
+python -m train.experiments.final_hybrid.chronological_blend
+python -m train.experiments.final_hybrid.compare_phase92 --legacy-root C:\ruta\privada\train\outputs
+python -m pytest train/tests -q --tb=short
+```
+
+Los pesos de F15 son históricos y estuvieron expuestos a etiquetas de junio. La transferencia retrospectiva, sus intervalos bootstrap y las correlaciones no garantizan generalización. La regeneración aislada de F15-MULTISEED-012 reproduce exactamente los tensores al reusar los mismos componentes; un ajuste duplicado de GPU con la misma semilla produjo diferencias pequeñas pero no bitwise, por lo que no se declara reproducibilidad exacta del entrenamiento. No se justifica un piloto topográfico adicional ni se promueve un cambio de modelo en esta fase. El acceso al CSV original de la submission y a los checkpoints/bundle desplegados queda pendiente para una verificación de identidad externa.
