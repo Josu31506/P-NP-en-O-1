@@ -24,6 +24,8 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +37,15 @@ from train.utils.data import DATA_DIR, VARS, load_data
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / "models" / "base"
 EXPERTS = ROOT / "models" / "experts"
+CHECKPOINTS_USED: set[Path] = set()
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 RECIPES: dict[str, dict[str, dict[int, float]]] = {
     "f12": {
@@ -66,24 +77,80 @@ COMPONENTS = {
 }
 
 
-def load_component(name: str, split):
-    """Media de las seeds disponibles de un componente."""
-    paths = sorted((BASE / name).glob("seed*.pt"))
-    if not paths:
-        raise SystemExit(f"faltan pesos de {name} en {BASE / name}")
+EXPECTED_SEEDS = (0, 1, 2)
+
+
+def _seed_paths(directory: Path, suffix: str, label: str) -> list[Path]:
+    """Require the complete seed set used by the published recipes."""
+    paths = sorted(directory.glob(f"seed*.{suffix}"))
+    found = []
+    for path in paths:
+        try:
+            found.append(int(path.stem.removeprefix("seed")))
+        except ValueError:
+            raise SystemExit(f"nombre de checkpoint inválido para {label}: {path.name}")
+    if tuple(found) != EXPECTED_SEEDS:
+        raise SystemExit(
+            f"{label}: se requieren exactamente las seeds {EXPECTED_SEEDS}; "
+            f"en {directory} se encontraron {tuple(found)}"
+        )
+    return paths
+
+
+def _save_prediction(path: Path, prediction: np.ndarray, split) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        path,
+        prediction=np.asarray(prediction),
+        times=np.asarray(split.times, dtype=str),
+        variables=np.asarray(VARS, dtype=str),
+    )
+
+
+def load_component(name: str, split, prediction_dir: Path | None = None):
+    """Average exactly seeds 0–2 and optionally preserve each raw prediction."""
+    paths = _seed_paths(BASE / name, "pt", f"base/{name}")
     preds = []
-    for p in paths:
+    for seed, p in enumerate(paths):
+        CHECKPOINTS_USED.add(p)
         m = MODELS[COMPONENTS[name]].load(p)
-        preds.append(m.predict(split).astype(np.float64))
-    return np.mean(preds, axis=0), len(paths)
+        raw_prediction = m.predict(split)
+        pred = raw_prediction.astype(np.float64)
+        preds.append(pred)
+        if prediction_dir is not None:
+            _save_prediction(prediction_dir / "base" / name / f"seed{seed}.npz", raw_prediction, split)
+    mean = np.mean(preds, axis=0)
+    if prediction_dir is not None:
+        _save_prediction(prediction_dir / "base" / name / "architecture_mean.npz", mean, split)
+    return mean, len(paths)
 
 
-def load_expert(var: str, lag: int, split):
-    paths = sorted((EXPERTS / var.lower()).glob(f"l{lag}_*/seed*.pt"))
-    if not paths:
-        return None
-    preds = [MODELS["cnn_uv_v2"].load(p).predict(split).astype(np.float64) for p in paths]
-    return np.mean(preds, axis=0)
+def load_expert(var: str, lag: int, split, prediction_dir: Path | None = None):
+    matches = sorted((EXPERTS / var.lower()).glob(f"l{lag}_*"))
+    if len(matches) != 1:
+        raise SystemExit(f"{var} l{lag}: se esperaba un directorio de experto, se hallaron {len(matches)}")
+    directory = matches[0]
+    paths = _seed_paths(directory, "pt", f"experts/{var.lower()}/{directory.name}")
+    preds = []
+    for seed, path in enumerate(paths):
+        CHECKPOINTS_USED.add(path)
+        raw_prediction = MODELS["cnn_uv_v2"].load(path).predict(split)
+        pred = raw_prediction.astype(np.float64)
+        preds.append(pred)
+        if prediction_dir is not None:
+            _save_prediction(
+                prediction_dir / "experts" / var.lower() / directory.name / f"seed{seed}.npz",
+                raw_prediction,
+                split,
+            )
+    mean = np.mean(preds, axis=0)
+    if prediction_dir is not None:
+        _save_prediction(
+            prediction_dir / "experts" / var.lower() / directory.name / "architecture_mean.npz",
+            mean,
+            split,
+        )
+    return mean
 
 
 def main() -> None:
@@ -106,6 +173,8 @@ def main() -> None:
     ap.add_argument("--shrink", default="1,1,1,1",
                     help="factores k por variable (RH,T,U,V) sobre las anomalías; "
                          "k<1 encoge (atenúa ruido), k>1 expande")
+    ap.add_argument("--predictions-dir", default=None,
+                    help="guarda predicciones individuales y promedios sin redondear")
     args = ap.parse_args()
 
     if args.no_experts or args.recipe == "base":
@@ -121,6 +190,21 @@ def main() -> None:
 
     train, test = load_data()
     print(f"test={test.X.shape}", flush=True)
+    if len(np.unique(test.times)) != len(test.times) or not np.all(test.times[:-1] <= test.times[1:]):
+        raise SystemExit("timestamps de test duplicados o fuera de orden")
+    if test.X.shape[1:] != (17, 13, 4) or not np.isfinite(test.X).all():
+        raise SystemExit(f"X de test inválido: shape={test.X.shape}, finito={np.isfinite(test.X).all()}")
+
+    prediction_dir = Path(args.predictions_dir) if args.predictions_dir else None
+    dataset_hashes = {}
+    for filename in ("static.npz", "train.npz", "test.npz", "sample_submission.csv"):
+        path = DATA_DIR / filename
+        if not path.is_file():
+            raise SystemExit(f"falta archivo oficial {path}")
+        dataset_hashes[filename] = _sha256(path)
+
+    model_manifest_path = ROOT / "models" / "manifest.json"
+    model_manifest_doc = json.loads(model_manifest_path.read_text(encoding="utf-8"))
 
     bw = None
     if args.base_weights:
@@ -137,7 +221,7 @@ def main() -> None:
     else:
         names = [args.base]
     for name in names:
-        comp[name], n = load_component(name, test)
+        comp[name], n = load_component(name, test, prediction_dir)
         print(f"  base/{name}: {n} seeds", flush=True)
 
     if args.base != "full":
@@ -183,10 +267,7 @@ def main() -> None:
         val = (1.0 - wsum) * base[..., k]
         used = []
         for lag in sorted(w):
-            p = load_expert(var, lag, test)
-            if p is None:
-                print(f"  aviso: sin experto {var} l{lag}, se omite", flush=True)
-                continue
+            p = load_expert(var, lag, test, prediction_dir)
             val = val + w[lag] * p[..., k]
             used.append(f"l{lag}={w[lag]}")
         if var == "RH":
@@ -224,6 +305,8 @@ def main() -> None:
 
     # rejilla -> CSV
     samp = pd.read_csv(DATA_DIR / "sample_submission.csv")
+    if samp.columns.tolist() != ["id", *VARS] or len(samp) != 646800 or samp["id"].duplicated().any():
+        raise SystemExit(f"sample_submission inválida: shape={samp.shape}, columns={samp.columns.tolist()}")
     pos = {t: i for i, t in enumerate(test.times)}
     parts = samp["id"].str.split("_", expand=True)
     ti = parts[0].map(pos).to_numpy(dtype=np.int64)
@@ -232,10 +315,76 @@ def main() -> None:
     sub = pd.DataFrame({"id": samp["id"]})
     for k, var in enumerate(VARS):
         sub[var] = out[ti, r, c, k].round(3)
+    if not np.isfinite(out).all():
+        raise SystemExit("predicciones finales con NaN o infinitos")
     dest = Path(args.out)
     dest.parent.mkdir(parents=True, exist_ok=True)
     sub.to_csv(dest, index=False)
     print(f"{dest}: {len(sub)} filas, nulos={int(sub.isna().sum().sum())}", flush=True)
+
+    if prediction_dir is not None:
+        _save_prediction(prediction_dir / "base_f15.npz", base, test)
+        _save_prediction(prediction_dir / "final_f15.npz", out, test)
+        component_specs = model_manifest_doc.get("pipeline", {}).get("base", {}).get("components", {})
+        config = {
+            "recipe": args.recipe,
+            "base_weights": bw,
+            "expert_weights": weights,
+            "base_component_specs": {name: component_specs[name] for name in names},
+            "experts": model_manifest_doc.get("pipeline", {}).get("experts", {}),
+            "variables": list(VARS),
+            "seeds": list(EXPECTED_SEEDS),
+            "prediction_shape": list(out.shape),
+        }
+        config_bytes = json.dumps(config, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        manifest = {
+            "schema_version": 1,
+            "kind": "private_prediction_artifacts",
+            "configuration": config,
+            "configuration_sha256": hashlib.sha256(config_bytes).hexdigest(),
+            "generator": {"module": "train.experiments.final_ensemble.build_from_models", "algorithm_version": "strict_seed_raw_predictions_v1"},
+            "components": {name: {"model": COMPONENTS[name], "seeds": EXPECTED_SEEDS} for name in names},
+            "expert_seed_policy": list(EXPECTED_SEEDS),
+            "variables": list(VARS),
+            "prediction_shape": list(out.shape),
+            "coordinate_audit": {
+                "gfs_grid_shape": list(test.X.shape[1:3]),
+                "wrf_grid_shape": list(train.static.dem.shape),
+                "gfs_latitude_descending": bool(test.static.gfs_lats[0] > test.static.gfs_lats[-1]),
+                "gfs_longitude_ascending": bool(test.static.gfs_lons[0] < test.static.gfs_lons[-1]),
+                "wrf_points_outside_gfs_domain": int(np.count_nonzero(
+                    (test.static.wrf_lats < np.min(test.static.gfs_lats))
+                    | (test.static.wrf_lats > np.max(test.static.gfs_lats))
+                    | (test.static.wrf_lons < np.min(test.static.gfs_lons))
+                    | (test.static.wrf_lons > np.max(test.static.gfs_lons))
+                )),
+                "wrf_to_gfs_extrapolation": "none",
+            },
+            "timestamps": test.times.tolist(),
+            "dataset_sha256": dataset_hashes,
+            "model_manifest_sha256": _sha256(model_manifest_path),
+            "checkpoint_sha256": {
+                p.relative_to(ROOT).as_posix(): {"bytes": p.stat().st_size, "sha256": _sha256(p)}
+                for p in sorted(CHECKPOINTS_USED)
+            },
+            "prediction_artifacts": {
+                p.relative_to(prediction_dir).as_posix(): {"bytes": p.stat().st_size, "sha256": _sha256(p)}
+                for p in sorted(prediction_dir.rglob("*.npz"))
+            },
+            "submission_csv": {
+                "path": dest.relative_to(ROOT).as_posix() if dest.is_relative_to(ROOT) else str(dest),
+                "bytes": dest.stat().st_size,
+                "sha256": _sha256(dest),
+                "rows": len(sub),
+                "columns": sub.columns.tolist(),
+            },
+            "rounding": {"raw_npz": "unrounded float32 casts of full precision predictions", "submission_csv": 3},
+        }
+        prediction_dir.mkdir(parents=True, exist_ok=True)
+        (prediction_dir / "manifest_private.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(f"raw predictions -> {prediction_dir}", flush=True)
 
 
 if __name__ == "__main__":

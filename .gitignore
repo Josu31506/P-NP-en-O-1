@@ -29,3 +29,6 @@ kaggle.json
 diagnostics.md
 # Artefactos de entrenamiento (predicciones .npy, rejillas reconstruidas)
 train/artifacts/
+
+# Experimentos y resultados privados de Fase 9
+train/outputs/phase_9/
