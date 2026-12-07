@@ -149,7 +149,9 @@ def compare(repo_root: Path, out_path: Path, legacy_root: Path) -> dict:
     seed_stability = {}
     equal_weight_check = {}
 
-    for fold in FOLDS:
+    # Only F1/F2 have complete, verified F15 seed ensembles in this budget.
+    # F3 is kept as an H03-only diagnostic below and cannot influence selection.
+    for fold in ("F1", "F2"):
         f15 = {seed: _ensemble((ENSEMBLES / fold / "manifest.json") if seed == 0 else (PHASE92 / "ensembles" / f"S{seed}" / fold / "manifest.json"), repo_root)
                for seed in SEEDS}
         multiseed = _ensemble(PHASE92 / "ensembles" / "MULTISEED-012" / fold / "manifest.json", repo_root)
@@ -259,6 +261,16 @@ def compare(repo_root: Path, out_path: Path, legacy_root: Path) -> dict:
         "independent_reproduction_rerun_verified": False,
         "historical_blend_selection_fully_causal": False,
     }
+    f3_h03_mean=np.mean(np.stack([h03[("F3",s)]["prediction"].astype(np.float64) for s in SEEDS]),axis=0).astype(np.float32)
+    f3_reference=h03[("F3",0)]
+    f3_f15_s0=_ensemble(ENSEMBLES/"F3"/"manifest.json",repo_root)
+    f3_blend=((1-ALPHA)*f3_f15_s0["prediction"].astype(np.float64)+ALPHA*f3_h03_mean.astype(np.float64)).astype(np.float32)
+    f3_blend[...,0]=np.clip(f3_blend[...,0],0,100)
+    f3_diagnostic={"F15_S0":_metric(f3_f15_s0["prediction"],f3_f15_s0),
+        "J01_A_against_F15_S0":_blend_report(f3_blend,f3_f15_s0["prediction"],f3_reference),
+        "H03_seed_scores":{str(s):_metric(h03[("F3",s)]["prediction"],h03[("F3",s)]) for s in SEEDS},
+        "H03_multiseed_mean":_metric(f3_h03_mean,f3_reference),
+        "use":"diagnostic only; compared against single-seed F15-S0, not the unavailable F15 multiseed F3; not used for weight choice or promotion"}
     report={"candidate":"J01-A: 0.90 F15-MULTISEED-012 + 0.10 H03-MULTISEED-012",
         "secondary_candidate":"J01-B: replace only the F15 base tensor with 0.90 base + 0.10 H03; preserve fixed F12 experts",
         "alpha":ALPHA,"alpha_was_swept":False,"selection_folds":["F1","F2"],"diagnostic_only_folds":["F3"],
@@ -271,6 +283,7 @@ def compare(repo_root: Path, out_path: Path, legacy_root: Path) -> dict:
           "J01_B_residual_error_correlations":_residual_correlations(b_pred,base_pred,all_truth,all_times),
           "paired_block_bootstrap":bootstrap},
         "per_fold":results,"h03_seed_stability":seed_stability,"predeclared_equal_base_weight_diagnostic":equal_weight_check,
+        "F3_diagnostic_only":f3_diagnostic,
         "historical_h03_reproducibility_diagnostics":_historical_diagnostics(h03,legacy_root,folds=("F1","F2","F3")),
         "promotion_gates":gate_checks,"promote":all(gate_checks.values()),
         "limitations":["F1/F2/F3 were previously inspected and are not virgin holdouts.",

@@ -191,7 +191,7 @@ def validate_oof_ensemble_manifest(manifest_path:Path,*,repo_root:Path,data_dir:
   raise ValueError('ensemble seed identity incompatible')
  if canonical_sha(m.get('identity'))!=m.get('identity_sha256'):
   raise ValueError('ensemble identity hash mismatch')
- if tuple(m.get('variables',()))!=VARS or m.get('seed')!=0:
+ if tuple(m.get('variables',()))!=VARS or m.get('seed')!=seed:
   raise ValueError('ensemble variable order/seed incompatible')
  if sha256(repo_root/'models'/'manifest.json')!=m.get('model_manifest_sha256'):
   raise ValueError('ensemble model manifest hash mismatch')
