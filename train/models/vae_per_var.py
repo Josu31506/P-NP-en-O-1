@@ -19,6 +19,7 @@ import numpy as np
 import torch
 
 from train.models.base import Model
+from train.models.checkpoint_io import load_model_checkpoint
 from train.models.vae import VAE
 from train.utils.data import VARS, Split
 
@@ -194,7 +195,7 @@ class VAEPerVar(Model):
 
     @classmethod
     def load(cls, path: str | Path) -> "VAEPerVar":
-        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        ckpt = load_model_checkpoint(path)
         cfg = dict(ckpt["config"])
         cfg["device"] = "auto"
         obj = cls(**cfg)

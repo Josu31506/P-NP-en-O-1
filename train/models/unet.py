@@ -23,6 +23,7 @@ import torch.nn.functional as F
 from train.utils.data import Split, hour_of_day, make_windows
 from train.utils.metrics import climatology, rmse
 from train.models.base import Model
+from train.models.checkpoint_io import load_model_checkpoint
 from train.utils.common import log_fit_progress
 
 log = logging.getLogger(__name__)
@@ -315,7 +316,7 @@ class UNetModel(Model):
 
     @classmethod
     def load(cls, path: str | Path) -> "UNetModel":
-        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        ckpt = load_model_checkpoint(path)
         cfg = dict(ckpt["config"])
         cfg["device"] = "auto"
         obj = cls(**cfg)

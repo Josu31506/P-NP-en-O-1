@@ -41,3 +41,6 @@ train/outputs/phase_9_2/
 
 # Diagnósticos, repeticiones y resultados privados de Fase 9.3
 train/outputs/phase_9_3/
+
+# Conversión privada de checkpoints y validación F15; no publicar artefactos ni datos
+train/outputs/phase_10/

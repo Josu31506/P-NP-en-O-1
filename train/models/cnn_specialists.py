@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from train.models.base import Model
+from train.models.checkpoint_io import load_model_checkpoint
 from train.models.cnn import CNN, Net, _parse_vars
 from train.models.cnn_affine import AffineNet
 from train.utils.data import Split, VARS
@@ -186,7 +187,7 @@ class CNNSpecialists(Model):
 
     @classmethod
     def load(cls, path: str | Path) -> "CNNSpecialists":
-        checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+        checkpoint = load_model_checkpoint(path)
         config = dict(checkpoint["config"])
         config["device"] = "auto"
         obj = cls(**config)
