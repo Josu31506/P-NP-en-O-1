@@ -1,0 +1,5 @@
+# Fundamento científico del producto de tiempo de fuego
+
+El producto horario independiente del modelo calcula la presión de saturación Tetens (FAO-56 ec. 11), VPD (Seager et al. 2015, ec. 1/4), FMI (Sharples et al. 2009, ec. 6), índice F (Sharples et al. 2009, ec. 7), viento y contexto de pendiente. Los timestamps son UTC; la agregación diaria es `America/Lima`, identifica cobertura completa/parcial, conserva la hora UTC del máximo y no clasifica días incompletos. HDF (*Hot-Day Frequency*) se distingue del archivo HDF5: su función histórica genérica exige control de cobertura, pero el estado histórico de producto permanece no disponible hasta verificar fuente, esquema y procedencia. El conteo del pronóstico corto es una métrica distinta, no réplica de PISCO histórico.
+
+La interpretación, constantes, unidades, tests, fuentes exactas y limitaciones se detallan en [SCIENTIFIC_TRACEABILITY.md](SCIENTIFIC_TRACEABILITY.md). El motor no emite clases, alertas ni predicciones de incendios. La validación matemática no equivale a calibración local; FMI/F no tienen calibración demostrada en Cordillera Blanca.

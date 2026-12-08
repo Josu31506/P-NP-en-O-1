@@ -1,0 +1,151 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "route": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "route": "/monitoring",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "route": "/fire-weather",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "route": "/climate-anomalies",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "route": "/biodiversity",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "route": "/science",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/monitoring",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/fire-weather",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/climate-anomalies",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/biodiversity",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "route": "/science",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/monitoring",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/fire-weather",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/climate-anomalies",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/biodiversity",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "route": "/science",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/monitoring",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/fire-weather",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/climate-anomalies",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/biodiversity",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "route": "/science",
+      "overflow": false,
+      "violations": []
+    }
+  ],
+  "errors": [],
+  "interactionChecks": "passed",
+  "tilePolicy": "OSM requests intercepted; neutral QA background"
+}

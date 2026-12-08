@@ -18,3 +18,18 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Artefactos privados de entrenamiento/modelo
+train/outputs/
+*.pt
+*.safe.pt
+*.onnx
+
+# Runtime generado de AndesView
+app/frontend/node_modules/
+app/frontend/dist/
+app/frontend/test-results/
+app/frontend/public/data/live/
+app/backend/.venv/
+app/backend/.pytest_cache/
+app/backend/src/**/*.pyc

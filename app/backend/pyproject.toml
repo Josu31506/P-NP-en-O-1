@@ -1,0 +1,39 @@
+[project]
+name = "andesguardian-pipeline"
+version = "0.2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0,<3",
+    "requests>=2.32,<3",
+    "tzdata>=2024.1",
+]
+optional-dependencies = { f15 = ["pandas==3.1.1", "torch==2.14.1+cu130", "lightgbm>=4.0,<5"] }
+authors = [{name = "AndesGuardian"}]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+andesguardian = "andesguardian.cli:main"
+
+[project.entry-points."andesguardian.inference_adapters"]
+f15 = "andesguardian.inference.adapters.f15:F15Adapter"
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/andesguardian"]

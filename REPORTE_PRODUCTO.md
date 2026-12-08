@@ -1,41 +1,31 @@
-# Reporte del producto · [Nombre del equipo]
-
-> **Plantilla.** Copia este archivo a la raíz del repositorio de tu equipo y responde cada sección. Sé breve y concreto: 1 a 2 párrafos por pregunta, con números donde puedas. El jurado lo lee durante la preselección.
-
-**Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
-**Producto:** [link al aplicativo o "se ejecuta en local, ver README"]
-**Video pitch:** [link]
-
----
+# REPORTE_PRODUCTO — AndesView
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Describe tu modelo de downscaling: arquitectura (por ejemplo, CNN, U-Net, ConvLSTM, transformer), qué entradas usa (horas del GFS, relieve, variables extra creadas a partir de la data oficial), la función de pérdida y cómo validaste (qué corte temporal).
-
-| | |
-|---|---|
-| Arquitectura | |
-| Parámetros / tamaño de los pesos | |
-| Score en el leaderboard público | |
-| Score en tu validación local | |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | |
+Para downscaling meteorológico se preparó F15: ensemble congelado de 18 modelos base (seis familias × tres semillas) y 30 especialistas (diez combinaciones de variable/ventana × tres semillas), con entradas GFS de 17×13 y salidas WRF de 70×35. La receta de entrenamiento está en `train/submission_notebook.ipynb`. La versión del modelo se conserva como provisional: el registro del equipo asocia F15 al score público 0.49317 y a `f15_reconstructed.csv` (`9dba3177…963fc`), pero la copia local de procedencia registra 0.49318 para otro nombre y no trae el CSV histórico. La asociación no se verifica independientemente en esta entrega. Los pesos no se incluyen en Git.
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
-¿Quién es tu usuario concreto (agricultor, guía de montaña, municipalidad…)? ¿Qué decisión/accion/etc toma hoy sin buena información y qué decide/toma/etc distinto con tu producto?
+AndesView está pensado para guardaparques y personal de conservación de la Cordillera Blanca. Reúne el pronóstico, indicadores meteorológicos, relieve y ocurrencias documentadas en una vista territorial que ayuda a revisar dónde y cuándo conviene observar con mayor atención.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
-En una o dos frases: qué gana el usuario al usar tu producto. Si puedes, cuantifícalo (tiempo, dinero, riesgo evitado, alcance).
+Combina meteorología GFS real, downscaling F15 cuando se configura un bundle autorizado, indicadores reproducibles (VPD, FMI e índice F de Sharples), evolución horaria y contexto de biodiversidad con procedencia explícita.
 
-## 4. ¿Por qué tu producto es diferente a algo usual?
+## 4. ¿Por qué es diferente a algo usual?
 
-¿Qué lo distingue de una app de clima común o de un mapa con el pronóstico? ¿Qué hace que el usuario lo prefiera?
+Vincula capas y gráficos por timestamps UTC y conserva separadas las grillas GFS (17×13) y WRF (70×35). Expone origen, fecha de descarga, validez y limitaciones; el modo demostración se separa del modo de datos reales.
 
-## 5. ¿Cómo usa el producto la salida de tu modelo?
+## 5. ¿Cómo usa el producto la salida de su modelo?
 
-Explica el flujo de punta a punta: de dónde sale el GFS, cómo pasa por tu modelo y qué hace el producto con los mapas de 3 km. Si agregaste otras herramientas alrededor (LLM, traducción, alertas, otras fuentes de datos), di qué aporta cada una.
+F15 transforma las cuatro variables `[RH, T, U, V]` desde GFS a la grilla WRF. La salida alimenta mapas y series horarias de meteorología, indicadores de peligro meteorológico y exposición agregada de registros de especies. Si el bundle o la inferencia no están disponibles, la IA se declara no disponible. Los indicadores no dependen de F15.
 
 ## 6. Limitaciones y próximos pasos
 
-¿Dónde falla o es menos confiable tu modelo o tu producto (zonas, variables, horas)? ¿Que podrías agregarle al producto? ¿Qué harían con más tiempo?
+- F15 usa CUDA para la ruta validada; CPU no tiene paridad dentro de la tolerancia acordada.
+- La identificación entre pesos y CSV histórico requiere cotejo con el registro de Kaggle y la submission original; no se atribuye el score 0.49317 a una reproducción verificada.
+- El bundle local de pesos está preparado pero no se publica. La URL de Google Drive requiere carga manual y aprobación de redistribución.
+- GFS es un producto global de resolución aproximada 27 km; el downscaling no añade observaciones locales.
+- VPD/FMI/F son indicadores de peligro meteorológico, no probabilidades de incendio, ignición, propagación ni actividad observada.
+- GBIF contiene sesgos de muestreo y limitaciones de ubicación/temporalidad; el mapa no representa ausencia biológica.
+- Nombres de integrantes y video pitch: **[PENDIENTE de confirmación del equipo]**.

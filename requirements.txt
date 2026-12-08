@@ -1,6 +1,11 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
-requests>=2.31
-torch>=2.1
-jupyter>=1.0
+# Python 3.12. CPU-only runs are diagnostic; validated F15 inference requires NVIDIA CUDA.
+--extra-index-url https://download.pytorch.org/whl/cu130
+numpy==2.5.5
+pandas==3.1.1
+requests==2.34.2
+tzdata==2026.6
+lightgbm==4.7.0
+scipy==1.18.1
+pytest==9.2.0
+matplotlib==3.10.8
+torch==2.14.1+cu130

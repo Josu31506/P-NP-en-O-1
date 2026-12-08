@@ -1,0 +1,24 @@
+[
+  {
+    "id": "puya-raimondii",
+    "commonName": "Puya de Raimondi",
+    "scientificName": "Puya raimondii",
+    "taxonomicGroup": "Plantas · Bromeliaceae",
+    "conservationCategory": null,
+    "conservationSource": null,
+    "description": "Bromeliácea de los Andes de Perú y Bolivia, protagonista del enfoque multiespecie de AndesGuardian.",
+    "documentedDistribution": "Perú y Bolivia (distribución general según Kew; no representa un polígono local verificado).",
+    "weatherSensitivity": null,
+    "references": [
+      {
+        "title": "Kew · Plants of the World Online: Puya raimondii Harms",
+        "url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:214666-2"
+      },
+      {
+        "title": "Queen of the Andes: the ecology and conservation of Puya raimondii (2024)",
+        "url": "https://doi.org/10.3389/fcosc.2024.1349553"
+      }
+    ],
+    "historicalProfileAvailable": false
+  }
+]
