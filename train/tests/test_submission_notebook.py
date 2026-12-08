@@ -61,6 +61,7 @@ def test_notebook_uses_kaggle_official_inputs_and_exports_provenance():
     assert 'Path("/kaggle/input")' in bootstrap
     assert '"train.npz"' in bootstrap and '"test.npz"' in bootstrap
     assert '"static.npz"' in bootstrap and '"sample_submission.csv"' in bootstrap
+    assert 'if TRAIN_MODE else []' in bootstrap  # inference-only mode never opens train.npz
     assert "--force" in training
     assert "f15_submission_artifacts" in submission
     assert "checkpointSha256" in manifest and "sha256_file(submission_path)" in manifest
