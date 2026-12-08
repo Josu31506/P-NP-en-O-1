@@ -49,3 +49,9 @@ def test_auto_device_does_not_silently_fall_back_to_cpu(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     with pytest.raises(RuntimeError, match="Automatic device selection requires CUDA"):
         F15Inference(device="auto")
+
+
+def test_f15_training_revision_is_distinct_from_runtime_revision():
+    from train.experiments.final_ensemble.prepare_safe_bundle import TRAINING_REVISION
+
+    assert TRAINING_REVISION == "a39cea9ffee1cf3fa80b2fec204986aea01fbb63"

@@ -17,6 +17,9 @@ from train.experiments.final_ensemble.f15_inference import (
 from train.models.checkpoint_io import convert_checkpoint_to_safe
 
 ROOT = Path(__file__).resolve().parents[3]
+# The checkpoint recipe was frozen from this exact experiment revision. The
+# current checkout revision is recorded separately as runtimeRevision below.
+TRAINING_REVISION = "a39cea9ffee1cf3fa80b2fec204986aea01fbb63"
 SOURCE_BASE_DIR = Path(os.environ.get("F15_BASE_DIR", BASE_DIR))
 SOURCE_EXPERT_DIR = Path(os.environ.get("F15_EXPERT_DIR", EXPERT_DIR))
 OUTPUT = Path(os.environ.get("F15_SAFE_OUTPUT", ROOT / "train/outputs/phase_10/safe_bundle"))
@@ -64,7 +67,8 @@ def _write_andesguardian_manifests(output: Path, bundle: dict, runner: F15Infere
         "version": runner.model_id,
         "architecture": "six base model families with ten variable-lag specialist configurations; three seeds each",
         "status": "provisional",
-        "trainingRevision": revision,
+        "trainingRevision": TRAINING_REVISION,
+        "runtimeRevision": revision,
         "adapter": "f15",
         "checkpoint": {
             "path": "bundle_safe.json",
