@@ -16,6 +16,10 @@ Salidas (ignoradas por git):
   - pesos:      models/base/<componente>/seed<k>.pt
   - predicciones de test: train/artifacts/preds/base_<componente>_s<k>.npy
 
+Rutas de salida:
+  F15_BASE_OUT / PRED_OUT pueden apuntar a un directorio temporal para evitar
+  guardar checkpoints y predicciones dentro de /kaggle/working.
+
 Uso:
   python train_base_multiseed.py [--models spec,uv,rt,convlstm,unet,vae]
                                  [--seeds 0,1,2] [--force]
@@ -24,6 +28,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -33,8 +38,8 @@ from train.models import MODELS
 from train.utils.data import load_data
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE_OUT = ROOT / "models" / "base"
-PRED_OUT = ROOT / "train" / "artifacts" / "preds"
+BASE_OUT = Path(os.environ.get("F15_BASE_OUT", ROOT / "models" / "base"))
+PRED_OUT = Path(os.environ.get("PRED_OUT", ROOT / "train" / "artifacts" / "preds"))
 
 # componente -> (clave en MODELS, kwargs de la receta F3)
 RECIPE: dict[str, tuple[str, dict]] = {
@@ -85,8 +90,7 @@ def main() -> None:
             dt = time.time() - t0
             print(
                 f"[ok] {name} seed {seed} ({dt / 60:.1f} min) "
-                f"pesos={ckpt.relative_to(ROOT)} pred={pred_path.name} "
-                f"medias={np.round(p.astype(np.float64).reshape(-1, 4).mean(0), 3).tolist()}",
+                f"pesos={ckpt.relative_to(ROOT) if ckpt.is_relative_to(ROOT) else Path('temporary') / ckpt.relative_to(BASE_OUT)} pred={pred_path.name}",
                 flush=True,
             )
 

@@ -1,0 +1,5 @@
+# Kaggle supplies its own CUDA-enabled PyTorch build. Do not replace it here.
+# These are the additional runtime dependencies imported by the F15 registry.
+numpy>=1.24,<3
+pandas>=2.0,<4
+lightgbm>=4.0,<5
