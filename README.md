@@ -2,6 +2,8 @@
 
 **AndesView — Guardianes de nuestra riqueza natural.** Herramienta de apoyo a guardaparques y equipos de conservación para explorar el pronóstico meteorológico, peligro meteorológico de incendios, relieve y registros documentados de biodiversidad en la Cordillera Blanca.
 
+**Demo desplegada:** [Abrir AndesView en Vercel](https://frontend-seven-iota-82.vercel.app/). También puedes ejecutar el proyecto en local; consulta [Primera instalación](#primera-instalación).
+
 ## Qué entrega
 
 - Pronóstico GFS de Open-Meteo en la grilla 17×13 y downscaling experimental F15 en grilla 70×35 cuando se configure su bundle autorizado.
@@ -53,7 +55,7 @@ npm run dev --prefix app/frontend
 
 Abra <http://127.0.0.1:5173>. `refresh --refresh-gbif` hace la primera consulta GBIF y descarga/valida meteorología real. Si se solicita inferencia IA, siga el runbook [`app/docs/F15_INFERENCE.md`](app/docs/F15_INFERENCE.md) y proporcione el bundle local: los pesos no están en este repositorio. Sin pesos autorizados el producto debe mostrar IA no disponible.
 
-En un despliegue web estático, el servidor web solo entrega los JSON ya publicados. La adquisición GFS y la inferencia F15 deben correr en un worker/backend controlado con acceso a los datos y, para F15, CUDA; luego se publican releases completos de forma atómica al hosting. El navegador no ejecuta PyTorch ni CUDA. No hay una URL pública de AndesView confirmada para esta entrega.
+La demo pública de Vercel sirve el frontend estático. En este tipo de despliegue, la adquisición GFS y la inferencia F15 deben correr en un worker/backend controlado con acceso a los datos y, para F15, CUDA; luego se publican releases completos de forma atómica al hosting. El navegador no ejecuta PyTorch ni CUDA.
 
 ## Actualizaciones posteriores
 
@@ -89,7 +91,7 @@ El starter oficial del template permanece en `train/starter_notebook.ipynb`; el 
 
 - Integrantes: **[PENDIENTE: nombres oficiales del equipo]**.
 - Video pitch: **[PENDIENTE: URL pública autorizada]**.
-- Aplicativo desplegado: **no disponible; la ejecución documentada es local**.
+- Aplicativo desplegado: [Demo pública de AndesView en Vercel](https://frontend-seven-iota-82.vercel.app/).
 
 ## Seguridad y distribución
 
