@@ -6,6 +6,17 @@ competition training arrays and writes a submission. Its default
 30 variable/lag specialists (ten configurations × three seeds), then validates
 the 48-member safe bundle before inference.
 
+## Notebook F15 — ejecución en Kaggle
+
+[F15-Modelo oficial](https://www.kaggle.com/code/josurenzo/f15-modelo-oficial) is
+publicly accessible and currently shows **Version 1 of 1**. That run used GPU
+T4 x2 and trained all 48 base and specialist models, but failed during safe
+bundle preparation: `CNNRTAnomaly.__init__()` received the unexpected keyword
+argument `use_terrain`. It did not reach inference or create a submission, so
+successful completion and correspondence between that run, its weights, and a
+submitted CSV are not confirmed. The notebook in this repository remains
+available at `train/submission_notebook.ipynb`; its cells have no saved outputs.
+
 ## Run on Kaggle
 
 1. Import or upload `train/submission_notebook.ipynb` as a Kaggle Code notebook.
@@ -37,5 +48,6 @@ cell. This inference-only option does not train or access `train.npz` labels.
 
 The full 48-network training was not run locally as part of publishing this
 notebook. CUDA kernels and library builds may prevent bitwise-identical weights
-across Kaggle sessions; the saved bundle is the exact set of checkpoints used
-by that run's CSV. The notebook does not submit to Kaggle automatically.
+across Kaggle sessions; a successful run's saved bundle is the exact set of
+checkpoints used by that run's CSV. The notebook does not submit to Kaggle
+automatically.

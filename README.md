@@ -13,6 +13,8 @@
 
 F15 es un ensemble congelado de 18 modelos base (seis familias por tres semillas) y 30 especialistas (diez combinaciones de variable/ventana por tres semillas), que transforma cuatro canales GFS `[RH,T,U,V]` de 17×13 a la grilla WRF de 70×35. F15 original de Fabricio obtuvo el score histórico `0.49318`; F15 reconstruido obtuvo el score público confirmado `0.49317`. Son submissions distintas. El CSV reconstruido tiene SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`; el SHA del ZIP privado coincide con el publicado en [models/manifest.json](models/manifest.json) y los 48 checkpoints corresponden a los hashes fuente del bundle. La comparación CUDA local, sin embargo, presentó diferencias numéricas frente al CSV reconstruido. Por eso F15 permanece provisional hasta cerrar esa paridad; no se exige ni se usa el CSV histórico de `0.49318` para acreditar `0.49317`.
 
+Pesos: [`F15_final_weights.zip` en Google Drive](https://drive.google.com/file/d/1vx2GEGkZ6RLg_-MF-AtqOBtLjzyWye9M/view?usp=sharing). SHA-256: `219216d192b0a86a2cbd16416d4c94ee3de9f992be72f10a25e7f66b83c23f9e`. El archivo incluye 48 checkpoints (18 base + 30 especialistas), manifiestos y configuración de pesos; descarga, extracción y ejecución están en [`models/README.md`](models/README.md). La relación entre el ZIP y la ejecución de Kaggle no está confirmada: la versión pública entrenó los 48 modelos, pero falló al preparar el bundle antes de inferencia y submission.
+
 ## AndesView en funcionamiento
 
 ![Captura real de AndesView con meteorología e inferencia F15](app/docs/assets/andesview-f15-live.png)
@@ -28,8 +30,8 @@ Está dirigido a guardaparques y personal de conservación que necesitan revisar
 - Windows PowerShell 5.1+, Python 3.12, `uv`, Node 22.20+ y npm.
 - `static.npz` oficial en una ruta local de solo lectura.
 - Acceso a Open-Meteo; la actualización GBIF se solicita explícitamente.
-- CUDA NVIDIA para la ruta de inferencia F15 probada; la paridad con la submission reconstruida sigue pendiente. CPU es una ruta diagnóstica y no tiene paridad aceptada.
-- Datos de competencia y pesos se obtienen/aprueban por separado; no se publican en Git.
+- CUDA NVIDIA para la ruta de inferencia F15; la paridad con la submission reconstruida sigue pendiente. CPU es una ruta diagnóstica y no tiene paridad aceptada.
+- Los datos oficiales de competencia no se incluyen en Git. Los pesos se descargan desde el enlace de Google Drive indicado arriba y se verifican con SHA-256 antes de extraerlos.
 
 ## Primera instalación
 
@@ -61,9 +63,9 @@ Si una fuente o validación falla, el pipeline conserva el último release compl
 
 ## Entrenamiento reproducible F15 en Kaggle
 
-Notebook: [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb). Guía y dependencias: [`train/KAGGLE_SUBMISSION.md`](train/KAGGLE_SUBMISSION.md), [`train/requirements-f15-kaggle.txt`](train/requirements-f15-kaggle.txt). En Kaggle adjunte únicamente los archivos oficiales de competencia (`train.npz`, `test.npz`, `static.npz`, `sample_submission.csv`), habilite Internet y GPU T4, deje `TRAIN_MODE=True` y ejecute todas las celdas. La receta entrena 18 redes base + 30 especialistas con semillas 0, 1 y 2 y exporta submission/manifiesto/bundle a `/kaggle/working/f15_submission_artifacts/`. El entrenamiento completo no se ha ejecutado en esta consolidación; el notebook aún no contiene salidas de una ejecución Kaggle real.
+Notebook F15 — ejecución en Kaggle: [F15-Modelo oficial, versión 1](https://www.kaggle.com/code/josurenzo/f15-modelo-oficial). La página pública confirma el notebook y la versión; su ejecución entrenó los 48 modelos, pero terminó con error durante la conversión del bundle seguro (`CNNRTAnomaly.__init__()` recibió el argumento inesperado `use_terrain`). No produjo inferencia ni submission, por lo que no se declara completada correctamente. El notebook versionado en este repositorio es [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb); actualmente se conserva sin salidas de ejecución. Guía y dependencias: [`train/KAGGLE_SUBMISSION.md`](train/KAGGLE_SUBMISSION.md), [`train/requirements-f15-kaggle.txt`](train/requirements-f15-kaggle.txt). Para reproducirlo, adjunte los archivos oficiales de competencia (`train.npz`, `test.npz`, `static.npz`, `sample_submission.csv`), habilite Internet y GPU T4, deje `TRAIN_MODE=True` y ejecute todas las celdas. La receta exporta submission/manifiesto/bundle a `/kaggle/working/f15_submission_artifacts/` si todas las celdas concluyen correctamente.
 
-Para correr el notebook en un clon local con entrenamiento se requiere CUDA y data oficial, pero no es necesario ni se debe usar como validación de esta entrega. Para inferencia del producto, el procedimiento y el ZIP local están descritos en [`models/README.md`](models/README.md). El enlace Google Drive sigue pendiente de carga manual; no se publican pesos automáticamente.
+No vuelva a entrenar para probar la aplicación. Para inferencia del producto, la descarga y el procedimiento de ejecución están descritos en [`models/README.md`](models/README.md). Los pesos y sus manifiestos no están versionados en Git.
 
 ## Informe del producto y equipo
 
@@ -91,4 +93,4 @@ El starter oficial del template permanece en `train/starter_notebook.ipynb`; el 
 
 ## Seguridad y distribución
 
-El repositorio no contiene `train.npz`, `test.npz`, `static.npz`, CSV de submission, pesos `.pt`/`.safe.pt`, secretos ni salidas live. El ZIP `F15_final_weights.zip` se prepara solo en el equipo local para carga manual a Google Drive y requiere confirmar permisos de redistribución antes de compartirlo.
+El repositorio no contiene `train.npz`, `test.npz`, CSV de submission, pesos `.pt`/`.safe.pt`, secretos ni salidas live. El bundle se distribuye mediante el enlace de Google Drive y su integridad se verifica con el SHA-256 documentado en [`models/README.md`](models/README.md). La página de Drive fue accesible sin iniciar sesión y mostró el botón de descarga.

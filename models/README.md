@@ -1,27 +1,33 @@
-# Checkpoints F15: entrega privada
+# Checkpoints F15
 
-`F15_final_weights.zip` se generó para carga manual a Google Drive, no forma parte del repositorio público. Ruta local preparada: carpeta Descargas del equipo (`F15_final_weights.zip`) (≈143 MB). SHA-256 del ZIP: `219216d192b0a86a2cbd16416d4c94ee3de9f992be72f10a25e7f66b83c23f9e`.
+## Descarga e integridad
 
-El archivo contiene 48 checkpoints `.safe.pt` (18 redes base y 30 especialistas, semillas 0, 1 y 2), sus manifiestos de bundle, y `base_weights_holdout.json`. No incluye datasets ni CSV. La integridad individual se verificó contra los hashes del manifiesto del bundle seguro. Los checkpoints se originan de `f15-f9afd887ecb0b5a8` y los 48 SHA fuente se cotejaron con el manifiesto privado. El equipo confirma el score `0.49317` de la submission reconstruida; F15 original de Fabricio obtuvo `0.49318` en otra submission. El CSV reconstruido local tiene el SHA indicado en `manifest.json`. La regeneración completa local conserva IDs/orden, pero no reproduce exactamente sus valores redondeados; véase [paridad](../app/docs/INFERENCE_PARITY.md). Por ello, el adaptador conserva estado provisional sin exigir el CSV histórico de `0.49318`.
-
-## Subida manual a Drive
-
-1. Suba el ZIP desde la ruta local indicada a una carpeta de Drive autorizada.
-2. Revise los permisos con el equipo. No habilite acceso público hasta confirmar la licencia y autorización de distribución de pesos.
-3. Copie el enlace aprobado en el campo `download_url` de `manifest.json` o en la ficha privada de entrega. El placeholder no se reemplaza automáticamente.
-4. Conserve el SHA-256 y compártalo junto con el enlace. Tras descargar, verifique en PowerShell:
+Descargue [`F15_final_weights.zip` desde Google Drive](https://drive.google.com/file/d/1vx2GEGkZ6RLg_-MF-AtqOBtLjzyWye9M/view?usp=sharing). El SHA-256 esperado del ZIP es `219216d192b0a86a2cbd16416d4c94ee3de9f992be72f10a25e7f66b83c23f9e` (≈136 MiB; tamaño comprimido: 142,854,194 bytes). La página de Drive muestra el archivo y un botón de descarga sin solicitar iniciar sesión. Verifique el archivo antes de extraerlo:
 
 ```powershell
 Get-FileHash .\F15_final_weights.zip -Algorithm SHA256
 Expand-Archive .\F15_final_weights.zip -DestinationPath .\P-NP-en-O-1 -Force
 ```
 
-Extraiga en la raíz del checkout `P-NP-en-O-1`; deben quedar `train/outputs/phase_10/safe_bundle/` y `train/experiments/final_ensemble/base_weights_holdout.json`. El directorio `models/` del ZIP aporta los metadatos. Verifique que `bundle_safe.json` enumere 48 hashes antes de apuntar AndesGuardian a `safe_bundle/model.json`.
+El ZIP incluye 48 checkpoints `.safe.pt` —18 modelos base y 30 especialistas, con semillas 0, 1 y 2—, los manifiestos `bundle_safe.json` y `model.json`, y `base_weights_holdout.json`. No incluye datasets ni CSV de submission. El SHA-256 publicado en el [`manifest.json` del repositorio](manifest.json) corresponde al ZIP. Ese manifiesto y `bundle_safe.json` listan los mismos 48 archivos y SHA-256 bajo `train/outputs/phase_10/safe_bundle/models/`; los 48 hashes del ZIP se verificaron y coinciden.
 
-## Estado de adaptación
+Al extraer en la raíz del checkout, debe quedar `train/outputs/phase_10/safe_bundle/` junto con `train/experiments/final_ensemble/base_weights_holdout.json`. Compruebe que `bundle_safe.json` enumera 48 checkpoints y que sus hashes coinciden antes de usar el bundle.
 
-Hay una implementación de adaptador F15 en `app/backend` y un manifiesto de compatibilidad en el bundle. El adaptador carga el runtime y los checkpoints locales desde la raíz del producto (variable opcional `ANDES_MODEL_ROOT`); requiere PyTorch compatible y CUDA para la ruta validada. El runtime local del modelo se incluyó en este release bajo `train/`. Sin el ZIP externo configurado, `inspect-model`/`refresh` no deben declarar IA disponible. Un manifiesto válido y checkpoints presentes no sustituyen una validación de paridad con la submission reconstruida; la diferencia observada está registrada en [INFERENCE_PARITY.md](../app/docs/INFERENCE_PARITY.md).
+## Procedencia y relación con la submission
 
-## Referencia externa
+El bundle declara el ID `f15-f9afd887ecb0b5a8` y runtime `f15-aee9a78e068744e3`. `models/manifest.json` registra la submission reconstruida `f15_reconstructed.csv`, SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`, score reportado `0.49317` y la verificación del equipo. El F15 original de Fabricio obtuvo `0.49318` en una submission distinta.
 
-URL autorizada de Google Drive: **[PENDIENTE: subir y validar permisos]**.
+La página [Notebook F15 — ejecución en Kaggle](https://www.kaggle.com/code/josurenzo/f15-modelo-oficial) es pública y muestra la versión 1. Esa ejecución entrenó las 48 redes, pero falló al convertir los checkpoints a bundle seguro (`CNNRTAnomaly.__init__()` recibió el argumento inesperado `use_terrain`); no llegó a inferencia ni generó la submission. Por tanto, no se puede afirmar que ese run de Kaggle produjera este ZIP ni la submission reportada. La procedencia y la comparación CUDA local están documentadas en [`INFERENCE_PARITY.md`](../app/docs/INFERENCE_PARITY.md); la paridad exacta sigue provisional.
+
+## Ejecutar el modelo
+
+En Windows PowerShell, desde la raíz del repositorio, configure el bundle local y ejecute el backend con las dependencias del proyecto:
+
+```powershell
+$env:ANDES_MODEL_ROOT = (Resolve-Path .).Path
+uv sync --project app/backend --locked --all-groups
+uv run --project app/backend andesguardian inspect --static "$env:ANDES_STATIC_NPZ"
+uv run --project app/backend andesguardian refresh --static "$env:ANDES_STATIC_NPZ" --output app/frontend/public/data/live --cache "$env:LOCALAPPDATA\AndesGuardian\cache" --gbif-cache "$env:LOCALAPPDATA\AndesGuardian\gbif-cache" --hours 24 --past-hours 2 --ttl 3600
+```
+
+Proporcione además `ANDES_STATIC_NPZ` con la ruta local de solo lectura a `static.npz`. La inferencia F15 requiere PyTorch compatible y CUDA NVIDIA. Sin el bundle verificado, el producto debe indicar que IA no está disponible. Un bundle válido no prueba paridad con la submission; consulte [INFERENCE_PARITY.md](../app/docs/INFERENCE_PARITY.md).
