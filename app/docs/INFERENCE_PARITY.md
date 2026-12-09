@@ -15,11 +15,10 @@ La comparación registrada entre runner original y adaptador AndesView, con el m
 En la comparación completa del CSV reconstruido local con una regeneración CUDA de `test.npz`:
 
 - 646,800 filas; IDs y orden coincidentes.
-- 2,563,576 de 2,587,200 valores meteorológicos difieren después de redondear a tres decimales.
-- Máxima diferencia absoluta: `0.0010151367187631877`.
-- El CSV regenerado no tiene el mismo SHA que `f15_reconstructed.csv`.
+- En la comparación registrada, 2,563,576 de 2,587,200 valores meteorológicos difieren; máximo absoluto `0.0010151367187631877`.
+- El CSV regenerado no quedó conservado para repetir ahora su exportación y hash.
 
-Por tanto, el enlace entre los pesos y el score reconstruido está documentado por el equipo y respaldado por los hashes del bundle, pero la identidad de predicciones no queda acreditada bit a bit por la inferencia local. **El adaptador permanece provisional** hasta aclarar/reproducir esa diferencia en el runner y entorno correspondientes. Esta condición no exige cotejar el CSV histórico distinto de `0.49318`.
+La inspección breve del CSV reconstruido confirma 646,800 filas, columnas `id,RH,T,U,V`, ningún valor vacío/no finito y que todos los valores meteorológicos son múltiplos exactos de `0.001`; su SHA-256 es el declarado arriba. Ese formato decimal por sí solo no permite explicar ni descartar la diferencia numérica registrada. Como el CSV regenerado no se conservó y no se dispone aquí de su arreglo previo a exportación, no es posible separar con certeza un efecto del cálculo de uno de la ruta de escritura. **El adaptador permanece provisional** hasta aclarar la paridad específica con la submission reconstruida. Esto no requiere cotejar el CSV histórico distinto de `0.49318`.
 
 ## Diferencia entre CPU y CUDA
 
