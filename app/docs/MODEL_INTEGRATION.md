@@ -8,4 +8,4 @@ Extraiga el ZIP autorizado en la raíz del repositorio y use `train/outputs/phas
 
 ## Estado de la submission
 
-La hoja de entrega aportada por el equipo asocia F15 al score `0.49317` y a un CSV con SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`. La procedencia local contradice esa asociación: registra `0.49318` para otro nombre y no conserva el CSV histórico. Ambos metadatos están documentados y no se declara el score como reproducido hasta cotejo en Kaggle.
+El equipo confirma públicamente el score `0.49317` para F15 reconstruido y el CSV SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`. Los 48 hashes de pesos safe corresponden a los hashes fuente del bundle. F15 original de Fabricio (`0.49318`) es otra submission y no se exige su CSV. La regeneración CUDA local conserva IDs y orden, pero no coincide numéricamente en 2,563,576 de 2,587,200 valores después del redondeo; máximo absoluto 0.0010151367. Hasta resolver esa diferencia y acreditar la paridad específica con la submission reconstruida, el modelo/adaptador permanece provisional. El score confirmado no se presenta como reproducción local.

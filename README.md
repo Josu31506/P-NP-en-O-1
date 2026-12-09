@@ -9,7 +9,15 @@
 - Registros de biodiversidad GBIF con agregación espacial conservadora y exposición enlazada al pronóstico.
 - Interfaz cartográfica AndesView con timestamps UTC, evolución por hora y fuentes/limitaciones visibles.
 
-La referencia pública de score F15 `0.49317` y el hash de CSV `9dba3177…963fc` provienen de los metadatos entregados por el equipo. La documentación local de origen contiene una asociación/score distinto (`0.49318`) y no incluye el CSV histórico para comparación. Por ello el manifiesto mantiene la referencia indicada, pero el vínculo entre esos 48 checkpoints y la submission no está verificado de forma independiente. No se declara paridad con el CSV histórico ni se presenta el score como reproducción comprobada.
+## Modelo F15 y procedencia
+
+F15 es un ensemble congelado de 18 modelos base (seis familias por tres semillas) y 30 especialistas (diez combinaciones de variable/ventana por tres semillas), que transforma cuatro canales GFS `[RH,T,U,V]` de 17×13 a la grilla WRF de 70×35. F15 original de Fabricio obtuvo el score histórico `0.49318`; F15 reconstruido obtuvo el score público confirmado `0.49317`. Son submissions distintas. El CSV reconstruido tiene SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`; el SHA del ZIP privado coincide con el publicado en [models/manifest.json](models/manifest.json) y los 48 checkpoints corresponden a los hashes fuente del bundle. La comparación CUDA local, sin embargo, presentó diferencias numéricas frente al CSV reconstruido después del redondeo. Por eso F15 permanece provisional hasta cerrar esa paridad; no se exige ni se usa el CSV histórico de `0.49318` para acreditar `0.49317`.
+
+## AndesView en funcionamiento
+
+![Captura real de AndesView con meteorología e inferencia F15](app/docs/assets/andesview-f15-live.png)
+
+La captura corresponde a una ejecución local con pronóstico Open-Meteo real e inferencia CUDA F15; el modelo aparece provisional mientras se resuelve la diferencia numérica descrita en la sección anterior.
 
 ## Usuario y problema
 
@@ -20,7 +28,7 @@ Está dirigido a guardaparques y personal de conservación que necesitan revisar
 - Windows PowerShell 5.1+, Python 3.12, `uv`, Node 22.20+ y npm.
 - `static.npz` oficial en una ruta local de solo lectura.
 - Acceso a Open-Meteo; la actualización GBIF se solicita explícitamente.
-- CUDA NVIDIA para la ruta de inferencia F15 validada. CPU es una ruta diagnóstica y no tiene paridad aceptada.
+- CUDA NVIDIA para la ruta de inferencia F15 probada; la paridad con la submission reconstruida sigue pendiente. CPU es una ruta diagnóstica y no tiene paridad aceptada.
 - Datos de competencia y pesos se obtienen/aprueban por separado; no se publican en Git.
 
 ## Primera instalación
@@ -42,6 +50,8 @@ npm run dev --prefix app/frontend
 ```
 
 Abra <http://127.0.0.1:5173>. `refresh --refresh-gbif` hace la primera consulta GBIF y descarga/valida meteorología real. Si se solicita inferencia IA, siga el runbook [`app/docs/F15_INFERENCE.md`](app/docs/F15_INFERENCE.md) y proporcione el bundle local: los pesos no están en este repositorio. Sin pesos autorizados el producto debe mostrar IA no disponible.
+
+En un despliegue web estático, el servidor web solo entrega los JSON ya publicados. La adquisición GFS y la inferencia F15 deben correr en un worker/backend controlado con acceso a los datos y, para F15, CUDA; luego se publican releases completos de forma atómica al hosting. El navegador no ejecuta PyTorch ni CUDA. No hay una URL pública de AndesView confirmada para esta entrega.
 
 ## Actualizaciones posteriores
 
@@ -77,6 +87,7 @@ El starter oficial del template permanece en `train/starter_notebook.ipynb`; el 
 
 - Integrantes: **[PENDIENTE: nombres oficiales del equipo]**.
 - Video pitch: **[PENDIENTE: URL pública autorizada]**.
+- Aplicativo desplegado: **no disponible; la ejecución documentada es local**.
 
 ## Seguridad y distribución
 

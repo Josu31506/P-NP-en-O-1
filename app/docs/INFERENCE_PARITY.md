@@ -1,26 +1,31 @@
 # Paridad de inferencia F15
 
-## Resultado actual
+## Identidades que no deben confundirse
 
-Se validó una comparación local de la misma entrada entre el runner F15 original y el adaptador de producto en CUDA: las salidas coincidieron exactamente. También se compararon las copias seguras y sus originales: 66 NPZ/198 arrays, sin diferencias numéricas; los 48 hashes de checkpoints coinciden con el manifiesto privado de conversión.
+- **F15 original de Fabricio:** score público histórico `0.49318`, asociado a otra submission. No se necesita ese CSV para validar la submission reconstruida.
+- **F15 reconstruido:** score público confirmado por el equipo `0.49317`; `f15_reconstructed.csv`, SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`.
+- **Bundle de AndesView:** `f15-f9afd887ecb0b5a8`; ZIP local SHA-256 `219216d192b0a86a2cbd16416d4c94ee3de9f992be72f10a25e7f66b83c23f9e`.
 
-La prueba CPU/CUDA no satisface el criterio fijado antes de comparar (`atol=0.001`, `rtol=1e-5`): la diferencia absoluta máxima reportada fue 0.004508972 unidades físicas. Por ello, el flujo de producto validado usa CUDA. No se atribuye al CSV local el score histórico 0.49318.
+El SHA del CSV y del ZIP fue comprobado localmente. Los 48 checkpoints del bundle seguro se asociaron a los 48 nombres del manifiesto privado y todos sus SHA fuente coincidieron. No se publicó el ZIP ni el CSV.
 
-El vínculo de estos pesos con la submission oficial sigue sin verificarse: el CSV original/submission no está disponible para esa comprobación, y el registro privado indica identidad histórica no verificada. La paridad computacional entre dos implementaciones no acredita una submission, calidad meteorológica ni superioridad sobre GFS. El estado del modelo se mantiene provisional.
+## Comparaciones ejecutadas
 
-## Evidencia ejecutada
+La comparación registrada entre runner original y adaptador AndesView, con el mismo input y CUDA, produjo salidas exactamente iguales para la muestra del flujo live. Las copias seguras y originales también fueron comparadas: 66 NPZ/198 arrays sin diferencias; los 312 arrays NumPy de configuración/normalización se restauraron. Esto valida esa ruta y conversión, pero no equivale a paridad del CSV completo de Kaggle.
 
-La última ejecución integral en checkout limpio es el release `20261208T043238Z-31c761ac`: GFS descargado a `2026-12-08T04:27:22Z`, dataset `open-meteo-gfs-2026-12-07T05:00`, modelo `f15-a7cd748e2ac5c72a`, run `62c08499-23ba-465e-932a-63c283ff652e`, bundle SHA-256 `6dc4f502398e25b29e61ffa8e0ad0ccaf19c8e6ffc15e621a7fbfcb4dcac038f`. Solicitadas y devueltas 221/221 celdas; distancias de asociación mediana 6.028 km, P95 13.556 km y máxima 20.074 km, bajo el máximo de 21 km; sin duplicados. Pronóstico e inferencia reportaron 47 horas UTC consecutivas, entrada `(47,17,13,4)` y salida `(47,70,35,4)`. `sourceForecastEmissionAt` es nulo: la hora de descarga no se interpreta como ciclo de emisión. La adquisición inicial fue real; la versión final de bundle/manifiesto repitió inferencia desde caché con cero solicitudes. Se conservaron tres releases; GBIF reportó 2,156 resultados descargados y 58 registros sanitizados/asociados.
+En la comparación completa del CSV reconstruido local con una regeneración CUDA de `test.npz`:
 
-- F15 congelado: 48 checkpoints del bundle local; `windowHours=24`; política nativa `repeat_current`.
-- Entrada de la ejecución live: 47 tiempos UTC consecutivos, forma `(47,17,13,4)`, canales `[RH,T,U,V]`; son 23 horas previas de contexto y 24 marcas desde la hora actual, no 47 horas futuras.
-- Salida: `(47,70,35,4)` con resolución WRF; el release conservó hashes, IDs de fuente y timestamps. El manifiesto no infiere el ciclo de emisión GFS a partir de `downloadedAt`.
-- Adaptador AndesGuardian y runner original, mismo input y CUDA: igualdad exacta en la comparación registrada.
-- Pruebas controladas de backend y recorrido browser cubren carga, provenance, timestamps, dimensiones y rutas UI.
+- 646,800 filas; IDs y orden coincidentes.
+- 2,563,576 de 2,587,200 valores meteorológicos difieren después de redondear a tres decimales.
+- Máxima diferencia absoluta: `0.0010151367187631877`.
+- El CSV regenerado no tiene el mismo SHA que `f15_reconstructed.csv`.
 
-### Diferencia CPU/CUDA por variable
+Por tanto, el enlace entre los pesos y el score reconstruido está documentado por el equipo y respaldado por los hashes del bundle, pero la identidad de predicciones no queda acreditada bit a bit por la inferencia local. **El adaptador permanece provisional** hasta aclarar/reproducir esa diferencia en el runner y entorno correspondientes. Esta condición no exige cotejar el CSV histórico distinto de `0.49318`.
 
-Medición adicional reproducida sobre el release GFS real activo de Open-Meteo descargado `2026-12-08T03:04:58Z` (hora local Lima: `2026-12-07 22:04:58`), usando los mismos 47 tiempos y entradas en ambos dispositivos. Se cargó el runner original F15 y sus 48 checkpoints locales; `static.npz` fue lectura solamente. Salida comparada: `(47,70,35,4)`. Las cifras describen esta entrada y estas versiones, no una tolerancia aceptada:
+## Diferencia entre CPU y CUDA
+
+La comparación CPU/CUDA sobre el mismo pronóstico live de 47 tiempos, usando runner original y checkpoints locales, excedió `atol=0.001`, `rtol=1e-5`; máximo absoluto reportado: `0.004508972` unidades físicas. Por ello, la ruta de producto configurada requiere CUDA; CPU queda como diagnóstico. No se modificaron tolerancias ni pesos para esta entrega.
+
+En una medición por variable se observaron:
 
 | Variable | Unidad | MAE | RMSE | Máximo absoluto |
 |---|---:|---:|---:|---:|
@@ -29,21 +34,10 @@ Medición adicional reproducida sobre el release GFS real activo de Open-Meteo d
 | U | m/s | 0.00008737 | 0.00012236 | 0.00098681 |
 | V | m/s | 0.00008868 | 0.00011906 | 0.00098896 |
 
-Tiempo transcurrido incluyendo carga de checkpoints e inferencia para esos 47 tiempos: CUDA 5.265 s; CPU 13.724 s en esta repetición. La comparación sigue sin pasar el criterio previo de `atol=0.001`, `rtol=1e-5`: RH supera el máximo absoluto permitido. No se cambiaron pesos ni tolerancia, y el producto no selecciona CPU silenciosamente.
+Estas cifras describen esa entrada y versiones; RH supera el máximo del criterio y no se presenta como tolerancia aprobada.
 
-### Asociación con submission
+## Evidencia operativa
 
-El manifiesto privado confirma 48 hashes fuente y 48 copias seguras; los 312 arrays NumPy de configuración/normalización se restauraron, y las 66 salidas NPZ/198 arrays comparadas coinciden. `base_weights_holdout.json` y la receta del manifiesto concuerdan. El CSV local reconstruido de 646,800 filas tiene SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`, IDs/orden oficiales y valores redondeados exactamente iguales a la inferencia actual.
+La ejecución live documentada procesó GFS real de Open-Meteo, 221/221 celdas sin duplicados, y produjo entrada `(47,17,13,4)` y salida `(47,70,35,4)` con timestamps UTC. El mismo pronóstico, F15 y variables se usaron en el mapa, indicadores y exposición. El modo IA debe permanecer no disponible si faltan los pesos autorizados, CUDA o validación del manifiesto.
 
-Esto acredita la asociación CSV reconstruido ↔ pesos/runtime actuales, pero no su envío a Kaggle. La submission original no está en los worktrees inspeccionados. El registro `public_scores.csv` asocia el score 0.49318 al nombre `submission_baseweighted_f12.csv`, archivo ausente localmente; `models/manifest.json` registra `kaggle_ref=59417394`, sin evidencia suficiente de que sea el ID de submission o de que señale al CSV reconstruido. No hay evidencia local de un envío con score 0.49317. Hasta que el equipo coteje el artefacto/registro de Kaggle, no se atribuye ningún score a F15 reconstruido.
-
-No se incorporan pesos, CSV, datasets ni salidas meteorológicas al repositorio.
-
-## Criterios pendientes para cierre
-
-1. Obtener del equipo identificador de submission y CSV autorizado, verificar su SHA-256 y confirmar la asociación de los checkpoints exactos con esa corrida. No reconstruir ni atribuir el score histórico en su lugar.
-2. Cotejar el CSV histórico con la submission de Kaggle. En esta rama el runner F15 se distribuye bajo `train/`; el bundle de checkpoints permanece externo y no se debe publicar sin autorización.
-3. Repetir la comparación original/adaptador en un entorno limpio y aprobado con el bundle final, registrar errores absolutos/relativos por variable y conservar manifiestos.
-4. Revisar tolerancias/dispositivo con responsables del modelo. CPU no debe presentarse como paridad aceptada con el umbral actual.
-
-Los pasos locales están en [F15_INFERENCE.md](F15_INFERENCE.md). No ejecutar entrenamiento para satisfacer estos criterios.
+No se incluyen pesos, CSV, datasets, cachés ni salidas meteorológicas en Git.

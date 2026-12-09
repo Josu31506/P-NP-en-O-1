@@ -2,7 +2,7 @@
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Para downscaling meteorológico se preparó F15: ensemble congelado de 18 modelos base (seis familias × tres semillas) y 30 especialistas (diez combinaciones de variable/ventana × tres semillas), con entradas GFS de 17×13 y salidas WRF de 70×35. La receta de entrenamiento está en `train/submission_notebook.ipynb`. La versión del modelo se conserva como provisional: el registro del equipo asocia F15 al score público 0.49317 y a `f15_reconstructed.csv` (`9dba3177…963fc`), pero la copia local de procedencia registra 0.49318 para otro nombre y no trae el CSV histórico. La asociación no se verifica independientemente en esta entrega. Los pesos no se incluyen en Git.
+Para downscaling meteorológico se preparó F15: ensemble congelado de 18 modelos base (seis familias × tres semillas) y 30 especialistas (diez combinaciones de variable/ventana × tres semillas), con entradas GFS de 17×13 y salidas WRF de 70×35. La receta de entrenamiento está en `train/submission_notebook.ipynb`. F15 reconstruido se asocia, según el resultado público confirmado por el equipo, al score 0.49317 y a `f15_reconstructed.csv` (SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`). Los 48 checkpoints del bundle seguro coinciden con los hashes fuente de procedencia. F15 original de Fabricio obtuvo 0.49318 en otra submission; no se usa ese CSV para validar la submission reconstruida. En la reproducción CUDA local los IDs y el orden coinciden, pero 2,563,576 de 2,587,200 valores difieren tras redondear a tres decimales (máximo absoluto 0.0010151367). Por esa falta de paridad exacta, la integración sigue provisional y no se afirma que el score sea reproducido por el runtime local. Los pesos no se incluyen en Git.
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -23,7 +23,7 @@ F15 transforma las cuatro variables `[RH, T, U, V]` desde GFS a la grilla WRF. L
 ## 6. Limitaciones y próximos pasos
 
 - F15 usa CUDA para la ruta validada; CPU no tiene paridad dentro de la tolerancia acordada.
-- La identificación entre pesos y CSV histórico requiere cotejo con el registro de Kaggle y la submission original; no se atribuye el score 0.49317 a una reproducción verificada.
+- Queda pendiente cerrar la paridad numérica local entre los 48 checkpoints y el CSV reconstruido `0.49317`; no se necesita el CSV histórico separado de `0.49318`.
 - El bundle local de pesos está preparado pero no se publica. La URL de Google Drive requiere carga manual y aprobación de redistribución.
 - GFS es un producto global de resolución aproximada 27 km; el downscaling no añade observaciones locales.
 - VPD/FMI/F son indicadores de peligro meteorológico, no probabilidades de incendio, ignición, propagación ni actividad observada.

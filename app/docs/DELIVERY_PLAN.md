@@ -58,7 +58,7 @@ No se debe entrenar ni fabricar pesos para preparar esta entrega. IA continúa d
 7. Solo tras paridad aprobada, ejecutar `andesguardian refresh --model-manifest <manifiesto>`. Revisar hashes, `sourceForecastId`, timestamps, resolución y disponibilidad antes de que la UI ofrezca IA. El pipeline publica `ai.json` y sus indicadores desde la grilla WRF nativa 70×35; no interpolar GFS para simular IA.
 8. Confirmar que exposición use asociaciones `wrfCellIndex` y el mismo ID del pronóstico IA. Comparar GFS/IA en tiempos emparejados y documentar diferencias observadas; no declarar mayor precisión sin evaluación independiente.
 
-Los contratos y pruebas controladas preparan esa ruta, pero **actualmente no hay checkpoint definitivo ni adaptador/paridad real**. Los test doubles solo prueban el contrato y no habilitan la IA.
+El producto contiene un bundle F15 privado de 48 checkpoints y un adaptador CUDA integrado bajo `app/backend`; el runbook documenta su instalación. La paridad local exacta con la submission reconstruida sigue pendiente, por lo que el manifiesto conserva F15 como provisional. Los test doubles únicamente prueban contratos y no sustituyen la comprobación completa de predicciones.
 
 ## Incorporación futura a `P-NP-en-O-1`
 
@@ -89,9 +89,9 @@ El recorrido de campo y sus límites están en [DEMO_GUIDE.md](DEMO_GUIDE.md). L
 
 ## Estado actualizado de F15 (rama de integración)
 
-La rama dependiente `feature/f15-production-integration` implementa el adaptador F15 y se validó con una adquisición real GFS → inferencia CUDA → indicadores → exposición → UI en Meteorología, Incendios y Biodiversidad. La ejecución fresca `20261208T041527Z-8f1f61ee` usó el modelo provisional `f15-a7cd748e2ac5c72a`, corrida `b4c97881-a79f-4a98-ba0c-dae7a5ef5b40`, y 48 checkpoints seguros con el bundle SHA-256 documentado en [F15_INFERENCE.md](F15_INFERENCE.md). La salida fue `(47,70,35,4)`: 23 marcas previas de contexto y 24 desde la hora actual inclusive, no 47 horas futuras. Se probó selección de variable/hora/celda, opacidad, sincronización UTC, vista responsive y accesibilidad. El release live y capturas se mantienen fuera de Git.
+La rama de entrega incluye el runtime F15 bajo `train/` y el adaptador en `app/backend`. Se validó una adquisición GFS real → inferencia CUDA → indicadores → exposición → interfaz en Meteorología, Incendios y Biodiversidad. La salida live fue `(47,70,35,4)` con 23 marcas previas de contexto y 24 desde la hora actual inclusive. Se probaron variable/hora/celda, opacidad, sincronización UTC, vista responsive y accesibilidad. El screenshot público de README se versiona en `app/docs/assets/`; los releases live y pesos siguen fuera de Git.
 
-F15 sigue provisional. No se ha verificado qué submission oficial generaron exactamente esos checkpoints; el CSV reconstruido no sustituye a la submission histórica ni hereda su score. En esta rama de entrega el runtime `f15_inference.py` está incluido bajo `train/`; ya no depende de un worktree externo. El bundle privado de pesos sigue separado y la identidad histórica Kaggle permanece pendiente de cotejo. La comparación entre el runner original y adaptador en CUDA coincidió exactamente para la muestra registrada; CPU/CUDA no pasó la tolerancia fijada. Ver [F15_INFERENCE.md](F15_INFERENCE.md) y [INFERENCE_PARITY.md](INFERENCE_PARITY.md).
+El equipo confirma que la submission reconstruida asociada a F15 obtuvo `0.49317`; la submission original de Fabricio con `0.49318` es distinta y su CSV no es requisito de acreditación. Los 48 hashes fuente coinciden con el bundle seguro. Sin embargo, la regeneración CUDA local difiere de la submission reconstruida en 2,563,576/2,587,200 valores redondeados; F15 permanece provisional hasta resolver esta paridad. La comparación CPU/CUDA también excedió su umbral. Véase [F15_INFERENCE.md](F15_INFERENCE.md) y [INFERENCE_PARITY.md](INFERENCE_PARITY.md).
 
 Se volvió a medir CPU/CUDA con la serie live de 47 tiempos. La tabla MAE/RMSE/máximo por variable y los hashes del CSV reconstruido están documentados en [INFERENCE_PARITY.md](INFERENCE_PARITY.md). La ventana live contiene 23 horas previas de contexto y 24 marcas desde la hora actual; la interfaz explica el corte y no presenta 47 marcas como 47 horas futuras.
 
@@ -99,10 +99,10 @@ La validación limpia de Fase 10.3 generó el release final `20261208T043238Z-31
 
 ## Pendientes y condiciones de entrega
 
-- Confirmar identificador/submission y SHA-256 de CSV que correspondan a los checkpoints F15 exactos; autorización para usar/distribuir los pesos.
+- Compartir el notebook Kaggle ejecutado con sus salidas reales y el identificador de corrida para conservar trazabilidad del score confirmado; autorizar la distribución del ZIP privado antes de cargarlo a Drive.
 - Acordar distribución autorizada del runner F15 y sus dependencias, sin modificar P-NP desde este producto ni depender de archivos locales no versionados.
-- Validar el paquete completo desde instalación limpia con artefactos aprobados y registrar paridad por dispositivo; resolver la discrepancia CPU/CUDA o documentar CUDA como requisito de ejecución.
-- Mantener la etiqueta provisional, no atribuir score histórico y no declarar superioridad meteorológica hasta verificar identidad y evaluación independiente.
+- Resolver la paridad numérica entre la regeneración local y el CSV reconstruido; CPU/CUDA queda documentado como limitación y la inferencia de producto requiere CUDA.
+- Mantener F15 provisional hasta cerrar paridad con la submission reconstruida; no usar el score histórico `0.49318` como si fuera el resultado de `0.49317`, ni declarar superioridad meteorológica.
 - Conseguir histórico meteorológico verificable antes de habilitar HDF histórico.
 - Confirmar permisos de código, bundle, datasets y activos antes de integrar en el repositorio de organizadores.
 - Publicar la rama de integración como PR dependiente de `feature/biodiversity-mapping`, sin merge automático; preservar PR #2–#5 y su historia encadenada.

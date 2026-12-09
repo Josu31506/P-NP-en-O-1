@@ -16,7 +16,7 @@
     "csv": "f15_reconstructed.csv",
     "sha256": "9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc",
     "reported_score": 0.49317,
-    "verification": "provided by delivery specification; unresolved conflict in local metadata"
+    "verification": "Team-confirmed public Kaggle result for the reconstructed submission; CSV SHA-256 verified locally. The 48 safe checkpoints match the source checkpoint hashes. CUDA regeneration preserves IDs and row order but differs numerically from the CSV after 3-decimal rounding (2,563,576 of 2,587,200 values; max absolute delta 0.0010151367), so exact submission parity and bundle-to-submission identity remain provisional. This is distinct from original Fabricio F15 score 0.49318."
   },
   "checkpoints": [
     {

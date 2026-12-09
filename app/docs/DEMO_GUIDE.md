@@ -20,16 +20,16 @@
 
 ## Demostración F15 provisional
 
-La rama de integración permite seleccionar GFS real 17×13 y F15/WRF 70×35. El flujo F15 local ya ejecutó inferencia CUDA con un forecast real y generó indicadores sobre sus salidas. Antes de la demostración, verifique en `manifest.json` que GFS e IA estén disponibles, que el modelo aparezca como provisional, que coincidan `sourceForecastId` y tiempos UTC, y que los hashes sean válidos. La ejecución depende del bundle/runner local descrito en [F15_INFERENCE.md](F15_INFERENCE.md); si no están configurados, use GFS y explique la indisponibilidad de IA.
+La aplicación permite seleccionar GFS real 17×13 y F15/WRF 70×35. El flujo F15 local ya ejecutó inferencia CUDA con un forecast real y generó indicadores sobre sus salidas. Antes de la demostración, verifique en `manifest.json` que GFS e IA estén disponibles, que el modelo aparezca como provisional, que coincidan `sourceForecastId` y tiempos UTC, y que los hashes sean válidos. La ejecución depende del bundle/runner local descrito en [F15_INFERENCE.md](F15_INFERENCE.md); si no están configurados, use GFS y explique la indisponibilidad de IA.
 
-La vista permite comparar campos sincronizados, pero no se ha acreditado que los pesos correspondan a la submission oficial identificada ni se ha evaluado precisión independiente. No presente una resolución como más precisa, no comunique el score histórico como resultado de estos pesos y no describa el índice como pronóstico de incendios.
+La vista compara campos sincronizados. El equipo identifica la submission reconstruida con score `0.49317`, mientras que el `0.49318` histórico es una submission distinta. La reproducción CUDA local aún difiere numéricamente del CSV reconstruido, por lo que F15 continúa provisional. No presente una resolución como más precisa ni describa el índice como pronóstico de incendios.
 
 Para repetir el flujo:
 
 1. Siga el runbook y limitaciones de [F15_INFERENCE.md](F15_INFERENCE.md). Compruebe bundle, SHA-256, manifiesto, arquitectura, estadísticas, climatología, topografía, ventana y política de gaps.
 2. Contraste GFS/IA en la misma variable, celda/domain correspondiente y timestamp UTC. Seleccione celdas en cada grilla de forma independiente: 17×13 y 70×35 no comparten índices.
 3. En Incendios, revise VPD, FMI, F de Sharples, viento y máximos horarios. En Biodiversidad, seleccione especie y resolución; la exposición se enlaza al ID de esa ejecución y solo asigna registros cuya incertidumbre cabe dentro de la celda.
-4. Declare explícitamente que F15 es provisional: vínculo de submission sin comprobar y runtime local no distribuible desde una instalación limpia. No comunique superioridad, exactitud observacional, riesgo de ignición o daño a especies.
+4. Declare explícitamente que F15 es provisional por la diferencia numérica local frente al CSV reconstruido. El runtime está en `train/`; los pesos privados requieren instalación autorizada. No comunique superioridad, exactitud observacional, riesgo de ignición o daño a especies.
 
 ## Límites para comunicar
 
@@ -37,5 +37,5 @@ Para repetir el flujo:
 - GFS tiene escala aproximada de 27 km; no representa vientos de valle ni condiciones puntuales de una población.
 - La pendiente WRF es una capa de contexto topográfico, no una predicción de propagación.
 - Los registros GBIF que no cumplen licencia o asignación conservadora se excluyen. La ausencia de registros no demuestra ausencia de la especie.
-- La integración local de F15 existe, pero es provisional y necesita el worktree de entrenamiento; no hay fuente histórica suficiente y HDF permanece no disponible.
+- La integración local de F15 existe bajo `train/`, pero su paridad numérica completa con la submission reconstruida sigue pendiente. HDF histórico permanece no disponible.
 - La guía no incorpora resultados nuevos de entrenamiento, anomalías climáticas, FIRMS ni simulación de incendios.

@@ -4,7 +4,7 @@
 
 El runtime de F15 y sus módulos están versionados en `train/` dentro de este repositorio. El archivo `F15_final_weights.zip` se distribuye por separado tras confirmar autorización; no está en Git. El bundle esperado contiene 48 checkpoints safe (18 base + 30 especialistas; semillas 0, 1, 2), `bundle_safe.json`, `model.json` y la configuración de pesos base. El ZIP se preparó en el equipo local y su integridad se comprobó contra los hashes de los 48 archivos.
 
-El manifiesto declara el modelo **provisional**. Los metadatos del equipo asignan a F15 el CSV `f15_reconstructed.csv`, SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc` y score `0.49317`; la procedencia local inspeccionada registra `0.49318` para otro nombre y no contiene el CSV histórico. La identidad Kaggle debe cotejarse antes de decir que el score corresponde a estos pesos. El manifiesto conserva ambos hechos sin afirmar paridad.
+El manifiesto declara el modelo **provisional**. F15 reconstruido se asocia, según confirmación del equipo, al score público `0.49317` y al CSV `f15_reconstructed.csv` (SHA-256 `9dba31770f0458b6f644cdec5f08ddca9792a81bda5db87478628823439963fc`). F15 original de Fabricio obtuvo `0.49318` en una submission distinta; no se exige su CSV histórico. Los 48 hashes fuente de checkpoints coinciden con la procedencia del bundle. Aun así, la regeneración CUDA local difiere del CSV reconstruido en 2,563,576/2,587,200 valores redondeados a tres decimales, con máximo absoluto 0.0010151367. Por ello no se declara paridad exacta y el modelo permanece provisional.
 
 La ruta validada requiere CUDA. CPU se permite para diagnóstico, pero la comparación CPU/CUDA excedió la tolerancia acordada. Los indicadores científicos no dependen del modelo.
 
@@ -34,7 +34,7 @@ uv run --project app/backend andesguardian inspect-model --manifest $manifest
 uv run --project app/backend andesguardian check-model --manifest $manifest
 uv run --project app/backend andesguardian refresh `
   --static "$env:ANDES_STATIC_NPZ" `
-  --output app\app\frontend\public\data\live `
+  --output app\frontend\public\data\live `
   --cache "$env:LOCALAPPDATA\AndesGuardian\cache" `
   --gbif-cache "$env:LOCALAPPDATA\AndesGuardian\gbif-cache" `
   --hours 24 --past-hours 23 --ttl 3600 --model-manifest $manifest --device cuda --batch-size 8
